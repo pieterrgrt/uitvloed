@@ -3,12 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f2e9">
+<meta name="theme-color" content="#e3e2de">
 <title>{{ titel }}</title>
 <meta name="description" content="{{ beschrijving or slogan }}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
+<link rel="preload" href="/letters/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/uitvloed.css">
 <script src="/uitvloed.js" defer></script>
 </head>
@@ -30,9 +28,15 @@
 </main>
 <footer class="uv-footer">
   <div class="wrap uv-footer-in">
-    <span class="uv-wordmark">uitvloed</span>
+    <nav class="uv-footer-links" aria-label="Voettekst">
+      <a href="/reeks/">De reeks</a>
+      <a href="/verkennen/">Verkennen</a>
+      <a href="/over/">Over uitvloed</a>
+      <a href="/account/">Account</a>
+    </nav>
     <span class="uv-footer-meta">© {{ bouwjaar }}</span>
   </div>
+  <div class="uv-footer-merk" aria-hidden="true" data-uitvloei>uitvloed</div>
 </footer>
 </body>
 </html>

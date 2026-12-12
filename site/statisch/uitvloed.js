@@ -154,4 +154,13 @@
       melding('inloggen', 'Je bent uitgelogd.');
     });
   });
+
+  // Woordmerk in de voettekst vloeit uit en wordt scherp zodra het in beeld komt.
+  var merk = $('[data-uitvloei]');
+  if (merk && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (e) {
+      if (e[0].isIntersecting) { merk.classList.add('is-binnen'); io.disconnect(); }
+    }, { threshold: 0.4 });
+    io.observe(merk);
+  }
 })();
