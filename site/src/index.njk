@@ -6,14 +6,20 @@ permalink: /
 ---
 {% import "bouwstenen.njk" as uv %}
 {%- set b = reeks.boeken | nummer(reeks.uitgelicht) %}
-<div class="wrap">
-  <section class="uv-hero">
-    <a href="{{ b.pad }}">{{ uv.kaft(b) }}</a>
-    <div>
-      <div class="uv-eyebrow uv-eyebrow-accent">{% if b.status == 'pre-order' %}Nu in pre-order{% else %}Uitgelicht{% endif %} · {{ b.nummer | nr }}</div>
-      <h1 class="uv-display">{{ b.titel }}</h1>
-      <div class="uv-author">{{ b.auteur }} · {{ b.jaar }}</div>
-      <p class="uv-lead">{{ b.kort }}</p>
+<section class="uv-poster" aria-labelledby="uitgelicht">
+  <div class="wrap uv-poster-in">
+    <dl class="uv-colofon">
+      <div><dt>{{ b.nummer | nr }}</dt><dd>{% if b.status == 'pre-order' %}In pre-order{% elif b.status == 'verschenen' %}Verschenen{% elif b.status == 'binnenkort' %}Binnenkort{% else %}Uitverkocht{% endif %}</dd></div>
+      <div><dt>Auteur</dt><dd>{{ b.auteur }}</dd></div>
+      <div><dt>Eerste druk</dt><dd>{{ b.jaar }}</dd></div>
+      <div><dt>Prijs</dt><dd>€ 10</dd></div>
+    </dl>
+    <h1 class="uv-poster-titel" id="uitgelicht" style="--lang: {{ b.titel | langstewoord }}">
+      <a href="{{ b.pad }}">{% for w in b.titel | woorden %}<span class="uv-woord" style="--i: {{ loop.index0 }}">{{ w }}</span> {% endfor %}</a>
+      <span class="uv-initialen" aria-hidden="true">{{ b.auteur | initialen }}</span>
+    </h1>
+    <div class="uv-poster-act">
+      <p class="uv-poster-kort">{{ b.kort }}</p>
       {% if b.status == 'pre-order' %}{{ uv.meter(b, reeks.doel) }}{% endif %}
       <div class="uv-actions">
         {%- if b.status == 'pre-order' %}
@@ -24,9 +30,12 @@ permalink: /
         <a class="uv-btn uv-btn-secondary" href="{{ b.pad }}">Lees meer</a>
       </div>
     </div>
-  </section>
+    <a class="uv-poster-kaft" href="{{ b.pad }}" tabindex="-1" aria-hidden="true">{{ uv.kaft(b) }}</a>
+  </div>
+</section>
+<div class="wrap">
   <section class="uv-section" aria-labelledby="verzamelen">
-    <div class="uv-section-head"><h2 class="uv-eyebrow" id="verzamelen" style="margin:0">Nu aan het verzamelen</h2><a class="uv-textlink" href="/reeks/">de hele reeks →</a></div>
+    <div class="uv-section-head"><h2 class="uv-kop" id="verzamelen">Nu aan het verzamelen</h2><a class="uv-textlink" href="/reeks/">De hele reeks</a></div>
     <div class="uv-grid uv-grid-5">
 {%- for boek in reeks.boeken | batch(5) | first %}
 {{ uv.item(boek, reeks.doel) }}
@@ -34,7 +43,7 @@ permalink: /
     </div>
   </section>
   <section class="uv-section" aria-labelledby="verken">
-    <div class="uv-section-head"><h2 class="uv-eyebrow" id="verken" style="margin:0">Op thema</h2><a class="uv-textlink" href="/verkennen/">verkennen →</a></div>
+    <div class="uv-section-head"><h2 class="uv-kop" id="verken">Op thema</h2><a class="uv-textlink" href="/verkennen/">Verkennen</a></div>
     {{ uv.themas(reeks.themas) }}
   </section>
 </div>

@@ -59,9 +59,9 @@
 {%- endmacro %}
 
 {% macro themas(lijst) -%}
-<div class="uv-themes">
+<ul class="uv-themes">
 {%- for t in lijst %}
-<div class="uv-card uv-theme" style="--reeks: var(--{{ t.kleur }})"><div class="uv-theme-swatch" aria-hidden="true"></div><h3 class="uv-theme-title" style="margin:0">{{ t.titel }}</h3><p class="uv-theme-line" style="margin:0">{{ t.regel }}</p></div>
+<li class="uv-theme" style="--reeks: var(--{{ t.kleur }})"><span class="uv-theme-rug" aria-hidden="true"></span><h3 class="uv-theme-title">{{ t.titel }}</h3><p class="uv-theme-line">{{ t.regel }}</p></li>
 {%- endfor %}
-</div>
+</ul>
 {%- endmacro %}
