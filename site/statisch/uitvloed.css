@@ -1,6 +1,7 @@
 /* uitvloed — stijl van de site. Grijs papier en inkt; kleur alleen op de kaften (reekskleur, zoals op het gedrukte boek). */
-@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("letters/hanken-grotesk-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("letters/hanken-grotesk-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* Univers is de letter van uitvloed. Wie Univers heeft staan, ziet Univers; verder TeX Gyre Heros, dezelfde vrije vervanger als in het drukwerk. */
+@font-face { font-family: "TeX Gyre Heros"; font-style: normal; font-weight: 400; font-display: swap; src: url("letters/texgyreheros-regular.woff2") format("woff2"); }
+@font-face { font-family: "TeX Gyre Heros"; font-style: normal; font-weight: 700; font-display: swap; src: url("letters/texgyreheros-bold.woff2") format("woff2"); }
 @font-face { font-family: "EB Garamond"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("letters/eb-garamond-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "EB Garamond"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("letters/eb-garamond-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "EB Garamond"; font-style: italic; font-weight: 400 800; font-display: swap; src: url("letters/eb-garamond-italic-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -13,7 +14,7 @@
   --accent: var(--ink); --on-accent: var(--paper); --on-reeks: #f6f2e9; --fout: #9b2c1f;
   --reeks-02: #866a9e; --reeks-03: #4c6b75; --reeks-04: #9e6b4a; --reeks-05: var(--mosgroen);
   --reeks-06: var(--inktblauw); --reeks-07: var(--terracotta); --reeks-08: #7a5c77; --reeks-09: #7a8a6b;
-  --font-sans: "Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-sans: Univers, "Univers LT Std", "Univers Next Pro", "TeX Gyre Heros", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-serif: "EB Garamond", Garamond, "Times New Roman", serif;
   --shadow-cover-lg: 0 2px 3px rgba(18,18,17,.18), 0 28px 50px -12px rgba(18,18,17,.42);
   --shadow-cover-sm: 0 1px 2px rgba(18,18,17,.16), 0 12px 22px -8px rgba(18,18,17,.34);
@@ -152,7 +153,7 @@ a:hover { text-decoration-thickness: 2px; }
 .uv-poster-act { grid-column: 8 / -1; grid-row: 1; }
 .uv-poster-kort { font-family: var(--font-serif); font-style: italic; font-size: 22px; line-height: 1.35; margin: 0 0 22px; max-width: 30ch; text-wrap: pretty; }
 .uv-poster .uv-actions { margin-top: 22px; }
-.uv-poster-titel { --t: min(calc(72cqi / (var(--lang) * .64)), 21svh); grid-column: 1 / span 9; grid-row: 2; position: relative; margin: 48px 0 0; font-weight: 300; text-transform: uppercase; }
+.uv-poster-titel { --t: min(calc(70cqi / (var(--lang) * .72)), 21svh); grid-column: 1 / span 9; grid-row: 2; position: relative; margin: 48px 0 0; font-weight: 300; text-transform: uppercase; }
 .uv-poster-titel a { display: block; color: var(--ink); text-decoration: none; font-size: var(--t); line-height: .84; letter-spacing: -0.04em; text-wrap: balance; }
 .uv-woord { display: inline-block; transform-origin: 0 50%; animation: uv-uitvloeien 1.3s calc(.15s + var(--i) * .11s) var(--ease-out) both; }
 .uv-initialen { position: absolute; right: 0; bottom: -.18em; font-family: var(--font-serif); font-style: italic; font-weight: 400; text-transform: none; font-size: calc(var(--t) * 2.1); line-height: 1; letter-spacing: -0.02em; color: transparent; pointer-events: none;
@@ -166,7 +167,7 @@ a:hover { text-decoration-thickness: 2px; }
 @media (max-width: 960px) {
   .uv-poster-in { grid-template-columns: repeat(6, minmax(0, 1fr)); min-height: 0; padding-block: 24px 40px; }
   .uv-colofon { grid-column: 1 / -1; grid-row: 1; }
-  .uv-poster-titel { grid-column: 1 / -1; grid-row: 2; margin-top: 28px; --t: min(calc(100cqi / (var(--lang) * .64)), 24cqi); }
+  .uv-poster-titel { grid-column: 1 / -1; grid-row: 2; margin-top: 28px; --t: min(calc(100cqi / (var(--lang) * .72)), 24cqi); }
   .uv-initialen { bottom: -.5em; font-size: calc(var(--t) * 1.9); }
   .uv-poster-act { grid-column: 1 / -1; grid-row: 3; margin-top: 64px; }
   .uv-poster-kaft { grid-column: 1 / -1; grid-row: 4; justify-self: start; max-width: 200px; margin-top: 40px; transform: rotate(-2deg); }
