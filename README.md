@@ -41,11 +41,11 @@ Klopt er iets niet (veld vergeten, nummer dubbel, onbekende status), dan stopt d
 
 ## Een boek zetten
 
-Van brontekst naar drukklare PDF's. Eenmalig: `pip install -r gereedschap/requirements.txt` (Typst, pypdf en de Anthropic-SDK als Python-pakketten; de lettertypes staan in `sjablonen/letters/`).
+Van brontekst naar drukklare PDF's. Eenmalig: `pip install -r gereedschap/requirements.txt` (Typst, pypdf en de overige Python-pakketten; de lettertypes staan in `sjablonen/letters/`).
 
 1. **Brontekst ophalen.** Maak `boeken/<titel>/boek.json` met titel, auteur, nummer, kleur, `sterfjaar` en het e-booknummer als `gutenberg` (zie `boeken/max-havelaar/`). `python3 gereedschap/ophalen.py boeken/<titel>` downloadt de tekst, knipt de Gutenberg-kop en -licentie eraf en schrijft `bron.txt` en `herkomst.json`. Klopt de auteur niet met boek.json, dan stopt het. De naam Project Gutenberg hoort niet in het gedrukte boek; de herkomst staat in `herkomst.json`. Een tekst van elders (scan, DBNL) zet je zelf als `bron.txt` neer; kijk bij DBNL eerst naar de voorwaarden voor hergebruik.
 2. **Opschonen.** `python3 gereedschap/opschonen.py boeken/<titel>` haalt paginanummers, afbreekstreepjes en losse witregels weg, maakt van `--` een gedachtestreep, krult aanhalingstekens, herkent verzen en citaten aan het inspringen en schrijft `tekst.txt`. Een afgebroken samenstelling houdt haar streepje als de auteur het elders zo schrijft (gouverneur-generaal). Controleer `afbrekingen.txt` en corrigeer daarna in `tekst.txt`; die wordt niet meer overschreven, tenzij je `--opnieuw` meegeeft.
-3. **De agent.** `python3 gereedschap/agent.py boeken/<titel>` laat Claude het oordeelswerk doen: hoofdstukpatroon zoeken, titelpagina van de bron weghalen, opdracht en motto's opmaken, afbrekingen en cursief nakijken, kennelijke fouten herstellen, een concept-achterflap schrijven, en zetten en controleren tot er geen fouten meer zijn. Ontbreekt `bron.txt` of `tekst.txt`, dan doet hij stap 1 en 2 eerst. Hij werkt alleen in de boekmap, moderniseert geen spelling en blijft van rechten, ISBN, nummer, titel en auteur af. Wat hij deed en wat jij nog moet beslissen staat in `werkverslag.md`; zijn wijzigingen zie je met `git diff boeken/<titel>`. Nodig: `ANTHROPIC_API_KEY` (of `ant auth login`). Met `--stappen` begrens je het aantal rondes (standaard 80).
+3. **Nakijken.** `python3 gereedschap/agent.py boeken/<titel>` doet het oordeelswerk: hoofdstukpatroon zoeken, titelpagina van de bron weghalen, opdracht en motto's opmaken, afbrekingen en cursief nakijken, kennelijke fouten herstellen, een concept-achterflap schrijven, en zetten en controleren tot er geen fouten meer zijn. Ontbreekt `bron.txt` of `tekst.txt`, dan doet het script stap 1 en 2 eerst. Het werkt alleen in de boekmap, moderniseert geen spelling en blijft van rechten, ISBN, nummer, titel en auteur af. Wat er veranderde en wat nog beslist moet worden, staat in `werkverslag.md` in de boekmap (niet onder versiebeheer); de wijzigingen zie je met `git diff boeken/<titel>`. Nodig: een API-sleutel in de omgeving (zie de kop van `gereedschap/agent.py`). Met `--stappen` begrens je het aantal rondes (standaard 80).
 4. **Zetten.** `python3 gereedschap/bouw.py boeken/<titel>` schrijft naar `boeken/<titel>/uit/`:
    - `binnenwerk.pdf` — A6 (105 × 148 mm), EB Garamond, aangevuld tot een veelvoud van vier pagina's;
    - `omslag.pdf` — achterkant, rug en voorkant met 3 mm afloop; de rugdikte volgt uit het aantal pagina's × `papierdikte_mm`.
@@ -82,7 +82,7 @@ Instellingen in `boek.json`:
 | `papierdikte_mm` | dikte van één vel (twee pagina's), op te vragen bij de drukker; standaard 0,1 |
 | `rug_mm` | vaste rugdikte als de drukker die zelf opgeeft |
 
-`python3 -m unittest discover gereedschap` test de scripts en de gereedschappen van de agent (zonder API); GitHub draait die tests en zet en controleert het proefboek bij elke wijziging.
+`python3 -m unittest discover gereedschap` test de scripts (zonder netwerk); GitHub draait die tests en zet en controleert het proefboek bij elke wijziging.
 
 In `boeken/` staan de eerste drie: *Max Havelaar* (№ 10), *De kleine Johannes* (№ 11) en *Eline Vere* (№ 12), elk met een `werkverslag.md` met wat er nog beslist moet worden.
 
