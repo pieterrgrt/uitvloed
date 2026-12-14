@@ -33,9 +33,10 @@ permalink: /
     <a class="uv-poster-kaft" href="{{ b.pad }}" tabindex="-1" aria-hidden="true">{{ uv.kaft(b) }}</a>
   </div>
 </section>
+{%- set verzamelt = false %}{% for boek in reeks.boeken %}{% if boek.status == 'pre-order' %}{% set verzamelt = true %}{% endif %}{% endfor %}
 <div class="wrap">
   <section class="uv-section" aria-labelledby="verzamelen">
-    <div class="uv-section-head"><h2 class="uv-kop" id="verzamelen">Nu aan het verzamelen</h2><a class="uv-textlink" href="/reeks/">De hele reeks</a></div>
+    <div class="uv-section-head"><h2 class="uv-kop" id="verzamelen">{{ "Nu aan het verzamelen" if verzamelt else "Binnenkort" }}</h2><a class="uv-textlink" href="/reeks/">De hele reeks</a></div>
     <div class="uv-grid uv-grid-5">
 {%- for boek in reeks.boeken | batch(5) | first %}
 {{ uv.item(boek, reeks.doel) }}
