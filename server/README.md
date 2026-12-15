@@ -38,7 +38,7 @@ De teller is `preorders` uit het boekbestand in `site/boeken/` (bestellingen van
 
 ## Online zetten
 
-Voor de Hetzner-server met nginx en Mijndomein: volg `deploy/LIVE-ZETTEN.md`. In het algemeen:
+Voor een eigen server met nginx en Mijndomein: volg `deploy/LIVE-ZETTEN.md`. In het algemeen:
 
 De `Dockerfile` in de hoofdmap bouwt de site en start de server. Elke host die een container kan draaien werkt (Fly.io, Render, Railway, een eigen VPS met Docker). Nodig:
 
