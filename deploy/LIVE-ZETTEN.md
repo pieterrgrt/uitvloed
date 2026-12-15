@@ -1,6 +1,6 @@
-# uitvloed live zetten op Hetzner
+# uitvloed live zetten op een eigen server
 
-Dit stappenplan zet uitvloed.nl op dezelfde Hetzner-server als liveaux en alduslab, op dezelfde manier: de app draait in Docker op een interne poort, nginx stuurt het domein daarheen en regelt HTTPS, en de DNS staat bij Mijndomein.
+uitvloed.nl draait al zo. Dit stappenplan is voor een nieuwe server of een verhuizing: de app draait in Docker op een interne poort, nginx stuurt het domein daarheen en regelt HTTPS, en de DNS staat bij Mijndomein. In de commando's staat `<server-ip>` voor het IPv4-adres van de server.
 
 ## Wat uitvloed gebruikt
 
@@ -8,7 +8,7 @@ Dit stappenplan zet uitvloed.nl op dezelfde Hetzner-server als liveaux en aldusl
 | --- | --- | --- | --- | --- |
 | uitvloed | uitvloed.nl (www stuurt door) | 8002 | ~/uitvloed | github.com/pieterrgrt/uitvloed |
 
-Zet deze regel ook in je overzicht van alle sites. Poort 8002 is de volgende vrije in dat overzicht. Controleer of hij echt vrij is voordat je begint:
+Draaien er meer sites op de server, controleer dan of hij echt vrij is voordat je begint:
 
 ```bash
 sudo ss -tlnp | grep 127.0.0.1:8002
@@ -16,23 +16,23 @@ sudo ss -tlnp | grep 127.0.0.1:8002
 
 Geen uitvoer = vrij. Is hij bezet, kies dan een andere poort en pas die aan in `docker-compose.yml` en in stap 6.
 
-**Anders dan bij liveaux**
+**Bijzonderheden**
 
 - Eén container, geen aparte database: de gegevens staan in een SQLite-bestand in het Docker-volume `data`.
-- Geen Django: geen `createsuperuser`, geen `/admin/`. Lezers maken zelf een account door in te loggen met een link per e-mail.
+- Geen beheeromgeving: lezers maken zelf een account door in te loggen met een link per e-mail.
 - `www.uitvloed.nl` stuurt door naar `uitvloed.nl`. De app accepteert inloggen en bestellen alleen vanaf `https://uitvloed.nl`.
 
 ## Stappenplan
 
-Stap 1 is al gedaan in de code. Stap 2 gebeurt bij Mijndomein, stap 8 op GitHub, de rest op de server (`ssh root@178.105.62.224`).
+Stap 1 is al gedaan in de code. Stap 2 gebeurt bij Mijndomein, stap 8 op GitHub, de rest op de server (`ssh root@<server-ip>`).
 
 1. **App klaarmaken (al gedaan).** De repository heeft een `Dockerfile`, een `docker-compose.yml` die alleen `127.0.0.1:8002` publiceert, en een `.env.example`.
 
 2. **DNS bij Mijndomein.** Op dit moment wijst uitvloed.nl nog naar GitHub Pages. Pas de records voor `@` en `www` aan:
-   - `@`: één A-record naar `178.105.62.224`. Verwijder de andere A-records (`185.199.108.153` t/m `185.199.111.153`).
-   - `www`: verwijder de CNAME naar `pieterrgrt.github.io` en zet er een A-record naar `178.105.62.224` voor in de plaats.
+   - `@`: één A-record naar `<server-ip>`. Verwijder de andere A-records (`185.199.108.153` t/m `185.199.111.153`).
+   - `www`: verwijder de CNAME naar `pieterrgrt.github.io` en zet er een A-record naar `<server-ip>` voor in de plaats.
    - Verwijder elk AAAA-record voor `@` en `www` (ook die van GitHub, `2606:50c0:…`), en elke doorverwijzing of gekoppeld pakket.
-   - Laat de records voor andere namen staan, zoals `aldus`.
+   - Laat de records voor andere namen staan.
 
    Controleer vanaf de server:
 
@@ -40,7 +40,7 @@ Stap 1 is al gedaan in de code. Stap 2 gebeurt bij Mijndomein, stap 8 op GitHub,
    NS=$(dig +short NS uitvloed.nl | head -1); for p in "" "www."; do n="${p}uitvloed.nl"; for t in A AAAA CNAME; do echo "$n $t: $(dig +short $t $n @$NS)"; done; done
    ```
 
-   Goed = beide A-regels tonen alleen `178.105.62.224`, en de AAAA- en CNAME-regels zijn leeg.
+   Goed = beide A-regels tonen alleen `<server-ip>`, en de AAAA- en CNAME-regels zijn leeg.
 
 3. **Code ophalen.**
 
@@ -48,8 +48,6 @@ Stap 1 is al gedaan in de code. Stap 2 gebeurt bij Mijndomein, stap 8 op GitHub,
    git clone https://github.com/pieterrgrt/uitvloed.git ~/uitvloed
    cd ~/uitvloed
    ```
-
-   Privé repository: gebruik een GitHub-token als wachtwoord.
 
 4. **Instellingen invullen.**
 
@@ -73,7 +71,7 @@ Stap 1 is al gedaan in de code. Stap 2 gebeurt bij Mijndomein, stap 8 op GitHub,
    curl -s http://127.0.0.1:8002/api/tellers
    ```
 
-   Goed = `HTTP/1.1 200 OK` en een regel als `{"7":412,"9":205}`. Een Host-header is niet nodig: deze app accepteert elk domein.
+   Goed = `HTTP/1.1 200 OK` en een JSON-object met het aantal reserveringen per boeknummer, zolang er niets gereserveerd is `{}`. Een Host-header is niet nodig: deze app accepteert elk domein.
 
 6. **nginx laten doorsturen.** Maak `/etc/nginx/sites-available/uitvloed` met deze twee blokken:
 
@@ -112,7 +110,7 @@ Stap 1 is al gedaan in de code. Stap 2 gebeurt bij Mijndomein, stap 8 op GitHub,
 
    Kies "redirect" als certbot erom vraagt. Open daarna `https://uitvloed.nl`.
 
-8. **GitHub Pages uitzetten.** Op GitHub: repository → **Settings → Pages**. Haal `uitvloed.nl` weg bij *Custom domain* en kies **Unpublish site**. De oude tijdelijke pagina verdwijnt dan ook bij GitHub.
+8. **GitHub Pages uitzetten** (alleen als het domein nog naar GitHub Pages wijst). Op GitHub: repository → **Settings → Pages**. Haal `uitvloed.nl` weg bij *Custom domain* en kies **Unpublish site**. De oude tijdelijke pagina verdwijnt dan ook bij GitHub.
 
 9. **Inloggen testen.** Ga naar `https://uitvloed.nl/account/`, vul je eigen e-mailadres in en klik op de link in de mail. Staat `SMTP_URL` nog leeg, haal de link dan uit het logboek:
 
@@ -128,7 +126,7 @@ Stap 1 is al gedaan in de code. Stap 2 gebeurt bij Mijndomein, stap 8 op GitHub,
 | --- | --- | --- |
 | GitHub-pagina of 404 van GitHub op uitvloed.nl | Er staat nog een A-, AAAA- of CNAME-record van GitHub, of je computer onthoudt de oude DNS | Stap 2 opnieuw controleren; op de Mac `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder` |
 | Certbot: `unauthorized … 404` met een IPv6-adres | Een AAAA-record wijst nog naar GitHub of Mijndomein | AAAA-records verwijderen, certbot opnieuw |
-| Nextcloud-pagina op uitvloed.nl | Nog geen HTTPS-blok voor uitvloed; nginx valt terug op het eerste | Stap 7 |
+| De pagina van een andere site op uitvloed.nl | Nog geen HTTPS-blok voor uitvloed; nginx valt terug op het eerste | Stap 7 |
 | "Verzoek van onbekende herkomst" bij inloggen of bestellen | Je zit op www of op http, of `UV_BASIS_URL` klopt niet | Gebruik `https://uitvloed.nl`; controleer `.env` en daarna `docker compose up -d` |
 | "Er ging iets mis" na het versturen van het inlogformulier | Mail versturen mislukt: verkeerde `SMTP_URL` | `docker compose logs web` toont de fout. `SMTP_URL` leeg laten tot het werkt |
 | "Te veel pogingen" | Meer dan 3 inlogaanvragen per adres of 10 per IP-adres in 15 minuten | Een kwartier wachten, of `docker compose restart web` (zet de teller op nul) |
@@ -140,7 +138,7 @@ Alle commando's in `~/uitvloed`.
 
 | Wat | Commando |
 | --- | --- |
-| Nieuwe versie live zetten | `./deploy/update.sh` |
+| Nieuwe versie live zetten | Gaat vanzelf na een merge naar `main` met groene checks, als de server automatisch bijwerkt; anders `./deploy/update.sh` |
 | Draait alles? | `docker compose ps` |
 | Foutmeldingen bekijken | `docker compose logs -f web` (stoppen: Ctrl+C) |
 | Back-up van de database | `docker compose exec web node server/src/backup.mjs` |
