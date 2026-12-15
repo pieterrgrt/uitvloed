@@ -105,5 +105,32 @@ class Dbnl(unittest.TestCase):
             uit_dbnl("<TEI.2><teiHeader/></TEI.2>")
 
 
+def _tei(body):
+    return f"<TEI.2><teiHeader/><text><body>{body}</body></text></TEI.2>"
+
+
+class DbnlKoppen(unittest.TestCase):
+    def test_hoofdstukken_in_delen_blijven_hoofdstuk(self):
+        _, tekst = uit_dbnl(_tei(
+            '<div type="part"><head>Eerste deel</head>'
+            '<div type="chapter"><head>I</head><p>Een.</p>'
+            '<div type="section"><head>Onderdeel</head><p>Twee.</p></div></div>'
+            '<div type="chapter"><head>II</head><p>Drie.</p></div></div>'))
+        self.assertEqual(tekst, "# Eerste deel\n\n# I\n\nEen.\n\n## Onderdeel\n\nTwee.\n\n# II\n\nDrie.\n")
+
+    def test_deel_zonder_type_met_hoofdstukken(self):
+        _, tekst = uit_dbnl(_tei(
+            '<div><head>Boek een</head><div type="chapter"><head>I</head><p>Een.</p></div></div>'))
+        self.assertEqual(tekst, "# Boek een\n\n# I\n\nEen.\n")
+
+    def test_div_zonder_type_in_div_zonder_type(self):
+        _, tekst = uit_dbnl(_tei('<div><head>A</head><div><head>B</head><p>Een.</p></div></div>'))
+        self.assertEqual(tekst, "# A\n\n## B\n\nEen.\n")
+
+    def test_cursief_binnen_cursief(self):
+        _, tekst = uit_dbnl(_tei('<div><p>Zo <hi rend="i">a <hi rend="i">b</hi> c</hi> d.</p></div>'))
+        self.assertEqual(tekst, "Zo _a b c_ d.\n")
+
+
 if __name__ == "__main__":
     unittest.main()
