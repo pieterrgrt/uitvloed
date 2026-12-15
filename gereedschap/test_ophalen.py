@@ -2,7 +2,7 @@
 
 import unittest
 
-from ophalen import uit_gutenberg, zelfde_auteur
+from ophalen import uit_dbnl, uit_gutenberg, zelfde_auteur
 
 GUTENBERG = """﻿The Project Gutenberg eBook of Eline Vere\r
 \r
@@ -44,6 +44,65 @@ class Ophalen(unittest.TestCase):
         self.assertTrue(zelfde_auteur("Frederik van Eeden", "Eeden, Frederik van"))
         self.assertTrue(zelfde_auteur("Louis Couperus", "Couperus, Louis"))
         self.assertFalse(zelfde_auteur("Multatuli", "Couperus, Louis"))
+
+
+DBNL = """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE TEI.2 PUBLIC "-//DBNL//DTD TEI.2 XML//NL" "https://www.dbnl.org/xml/dtd/teixlite.dtd">
+<TEI.2>
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <title type="main">Historie van mejuffrouw Sara Burgerhart</title>
+        <author>Betje Wolff en Aagje Deken</author>
+      </titleStmt>
+      <editionStmt><p>GEBRUIKT EXEMPLAAR</p><p>exemplaar UB Leiden</p></editionStmt>
+    </fileDesc>
+  </teiHeader>
+  <text>
+    <interpGrp><interp type="primair" value="x"/></interpGrp>
+    <front><div><head>Inleiding van de editeur</head><p>Niet overnemen.</p></div></front>
+    <body>
+      <div type="chapter">
+        <pb n="1"/>
+        <head rend="h3">Eerste brief.<lb/> </head>
+        <head rend="h4">Parys.</head>
+        <p>Het is <hi rend="i">waar</hi>, lieve<note n="1">Een noot.</note> vriendin,
+<pb n="2"/>
+ik schryf u.</p>
+        <lg type="poem"><l>Eerste regel,</l><l rend="; 1tab">tweede regel.</l></lg>
+        <div type="section"><head>Een onderdeel</head><p>Slot.</p></div>
+      </div>
+    </body>
+    <back><div><p>Verantwoording.</p></div></back>
+  </text>
+</TEI.2>
+"""
+
+
+class Dbnl(unittest.TestCase):
+    def setUp(self):
+        self.kop, self.tekst = uit_dbnl(DBNL)
+
+    def test_kop(self):
+        self.assertEqual(self.kop["title"], "Historie van mejuffrouw Sara Burgerhart")
+        self.assertEqual(self.kop["author"], "Betje Wolff en Aagje Deken")
+        self.assertIn("UB Leiden", self.kop["edition"])
+        self.assertTrue(zelfde_auteur("Betje Wolff en Aagje Deken", self.kop["author"]))
+
+    def test_alleen_tekst_van_de_auteur(self):
+        self.assertEqual(self.tekst, (
+            "# Eerste brief.\n\n"
+            "Parys.\n\n"
+            "Het is _waar_, lieve vriendin, ik schryf u.\n\n"
+            "    Eerste regel,\n    tweede regel.\n\n"
+            "## Een onderdeel\n\n"
+            "Slot.\n"))
+        for weg in ("editeur", "Niet overnemen", "Een noot", "Verantwoording", "GEBRUIKT"):
+            self.assertNotIn(weg, self.tekst)
+
+    def test_zonder_tekst_een_fout(self):
+        with self.assertRaises(ValueError):
+            uit_dbnl("<TEI.2><teiHeader/></TEI.2>")
 
 
 if __name__ == "__main__":

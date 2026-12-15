@@ -17,7 +17,8 @@ Wat het doet:
 - een dubbel streepje (--, zo schrijven Gutenberg-teksten een gedachtestreep) wordt —;
 - ingesprongen blokken worden citaten (`> `); zijn alle regels kort, dan is het een vers
   en blijven de regels onder elkaar staan;
-- hoofdstukkoppen krijgen een `# ` ervoor, onderkoppen (`onderkoppatroon`) een `## `,
+- hoofdstukkoppen krijgen een `# ` ervoor (een regel die al met `# ` of `## ` begint,
+  zoals uit DBNL, blijft een kop), onderkoppen (`onderkoppatroon`) een `## `,
   scènewissels worden `***`.
 
 Cursief als _woord_ (zoals in Gutenberg-teksten) blijft staan: het sjabloon zet het cursief.
@@ -145,6 +146,11 @@ def opschonen(ruw, instellingen=None):
     for blok in blokken:
         ingesprongen = inspringen_telt and all(r[:1] in INSPRINGING for r in blok)
         blok = [r.strip() for r in blok]
+        if len(blok) == 1 and re.match(r"#{1,2} \S", blok[0]):
+            # Een kop die de bron al aangeeft (ophalen.py uit DBNL-XML).
+            soort = "kop" if blok[0].startswith("# ") else "onderkop"
+            alineas.append((soort, opmaak(blok[0].split(" ", 1)[1])))
+            continue
         if len(blok) == 1 and hoofdstuk.match(blok[0]):
             alineas.append(("kop", blok[0]))
             continue
