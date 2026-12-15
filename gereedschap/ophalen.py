@@ -10,7 +10,8 @@ Met `dbnl` (titel-id, bijv. wolf016hist01) in boek.json: downloadt de TEI-XML va
 die ene titel en schrijft alleen de tekst van de auteur naar bron.txt. De kop met de
 verantwoording van DBNL, voorwerk en nawerk van een editeur (front, back), noten,
 paginanummers en afbeeldingen gaan eraf. Hoofdstukkoppen krijgen al `# ` (`## ` voor
-een onderdeel), verzen springen in, cursief wordt _zo_. Altijd één titel per aanroep:
+een onderdeel binnen een hoofdstuk); bij een titel met delen krijgt ook het deel `# `,
+met de hoofdstukken eronder. Verzen springen in, cursief wordt _zo_. Altijd één titel per aanroep:
 de KB heeft databankrecht op de collectie als geheel.
 
 In beide gevallen komt er ook herkomst.json bij: waar en wanneer de tekst vandaan kwam.
@@ -59,8 +60,10 @@ def uit_gutenberg(ruw):
     return kop, tekst.strip("\n") + "\n"
 
 
-def _regel(el):
-    """De tekst in een element als één regel: cursief als _zo_, noten en paginanummers eruit."""
+def _regel(el, cursief=False):
+    """De tekst in een element als één regel: cursief als _zo_, noten en paginanummers eruit.
+
+    Cursief binnen cursief krijgt geen eigen underscores: _a b c_, niet _a _b_ c_."""
     delen = [el.text or ""]
     for kind in el:
         if kind.tag in DBNL_WEG:
@@ -68,29 +71,52 @@ def _regel(el):
         elif kind.tag == "lb":
             delen.append(" ")
         elif kind.tag == "hi" and "i" in (kind.get("rend") or "").split(";")[0].split():
-            binnen = _regel(kind).strip()
-            delen.append(f"_{binnen}_" if binnen else "")
+            if cursief:
+                delen.append(_regel(kind, True))
+            else:
+                binnen = _regel(kind, True).strip()
+                delen.append(f"_{binnen}_" if binnen else "")
         else:
-            delen.append(_regel(kind))
+            delen.append(_regel(kind, cursief))
         delen.append(kind.tail or "")
     return re.sub(r"\s+", " ", "".join(delen))
 
 
-def _blokken(el, uit, niveau=0):
-    """Loopt door de tekst en zet koppen, alinea's en verzen als blokken in `uit`."""
+DEEL = {"part", "book", "volume"}  # boven het hoofdstuk
+
+
+def _is_deel(div):
+    """Een div boven het hoofdstuk: een deel, of een div zonder type met hoofdstukken erin."""
+    soort = div.get("type")
+    if soort in DEEL:
+        return True
+    return soort != "chapter" and any(d.get("type") == "chapter" for d in div.iter("div") if d is not div)
+
+
+def _blokken(el, uit, kop=None):
+    """Loopt door de tekst en zet koppen, alinea's en verzen als blokken in `uit`.
+
+    `kop` is het kopteken van de div waarin we zitten: `# ` voor een deel of hoofdstuk,
+    `## ` voor een onderdeel van een hoofdstuk, None buiten een div. Het niveau volgt
+    het soort div, niet de diepte: bij deel > hoofdstuk blijft het hoofdstuk `# `."""
     kop_gehad = False
     for kind in el:
         if kind.tag in DBNL_WEG or kind.tag in ("front", "back"):
             continue
         if kind.tag == "div":
-            _blokken(kind, uit, niveau + 1)
+            if kop is None or (kop == "# " and _is_deel(kind)):
+                _blokken(kind, uit, "# ")
+            elif kop == "# " and _is_deel(el):
+                _blokken(kind, uit, "# ")  # hoofdstuk in een deel
+            else:
+                _blokken(kind, uit, "## ")
         elif kind.tag == "head":
             regel = _regel(kind).strip()
             if not regel:
                 continue
             # Alleen de eerste kop van een hoofdstuk of onderdeel is een kop; de rest
             # (plaats en datum, aanhef van een brief) blijft gewone tekst.
-            uit.append(("#" * min(niveau, 2) + " " + regel) if not kop_gehad and niveau else regel)
+            uit.append(kop + regel if not kop_gehad and kop else regel)
             kop_gehad = True
         elif kind.tag == "lg":
             regels = [_regel(l).strip() for l in kind.iter("l")]
@@ -103,7 +129,7 @@ def _blokken(el, uit, niveau=0):
             if (r := _regel(kind).strip()):
                 uit.append(r)
         else:
-            _blokken(kind, uit, niveau)
+            _blokken(kind, uit, kop)
 
 
 def uit_dbnl(xml):
