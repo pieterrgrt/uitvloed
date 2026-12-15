@@ -45,6 +45,10 @@ def gegevens(map_):
     samen.setdefault("achterflap", uit_site.get("tekst", []))
     if eerste_druk:
         samen.setdefault("oorspronkelijk", f"Eerste druk: {eerste_druk}.")
+    herkomst = map_ / "herkomst.json"
+    if herkomst.exists() and "dbnl" in json.loads(herkomst.read_text("utf-8")):
+        # Een tekst uit DBNL krijgt een bronvermelding in het colofon.
+        samen.setdefault("bronvermelding", "Geraadpleegd via DBNL (KB, nationale bibliotheek).")
     samen.setdefault("jaar", datetime.date.today().year)
     for veld in ("titel", "auteur", "nummer", "kleur"):
         if veld not in samen:

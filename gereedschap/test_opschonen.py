@@ -10,6 +10,11 @@ def schoon(ruw, **instellingen):
 
 
 class Opschonen(unittest.TestCase):
+    def test_koppen_uit_de_bron_blijven_koppen(self):
+        tekst, verslag, _ = opschonen("# Eerste brief.\n\nParys.\n\n## Een onderdeel\n\nzo begint het.\n")
+        self.assertEqual(tekst, "# Eerste brief.\n\nParys.\n\n## Een onderdeel\n\nzo begint het.\n")
+        self.assertEqual((verslag["hoofdstukken"], verslag["onderkoppen"]), (1, 1))
+
     def test_regels_worden_alineas(self):
         self.assertEqual(schoon("Het was stil\nop de kade.\n\nAnne wachtte.\n"),
                          "Het was stil op de kade.\n\nAnne wachtte.\n")

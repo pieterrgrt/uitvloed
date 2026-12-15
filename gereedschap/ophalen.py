@@ -1,18 +1,26 @@
-"""Haalt de brontekst van een boek op bij Project Gutenberg.
+"""Haalt de brontekst van een boek op bij Project Gutenberg of bij DBNL.
 
 Gebruik: python3 gereedschap/ophalen.py boeken/<titel> [--opnieuw]
 
-Leest het e-booknummer uit `gutenberg` in boek.json, downloadt de platte tekst
-(UTF-8), knipt de Gutenberg-kop en -licentie eraf en schrijft:
-- bron.txt       de tekst tussen *** START … *** en *** END … ***;
-- herkomst.json  waar en wanneer de tekst vandaan kwam, met titel en auteur volgens Gutenberg.
+Met `gutenberg` (e-booknummer) in boek.json: downloadt de platte tekst (UTF-8),
+knipt de Gutenberg-kop en -licentie eraf en schrijft bron.txt met de tekst tussen
+*** START … *** en *** END … ***.
 
-Het script stopt als de auteur volgens Gutenberg niet overeenkomt met boek.json,
+Met `dbnl` (titel-id, bijv. wolf016hist01) in boek.json: downloadt de TEI-XML van
+die ene titel en schrijft alleen de tekst van de auteur naar bron.txt. De kop met de
+verantwoording van DBNL, voorwerk en nawerk van een editeur (front, back), noten,
+paginanummers en afbeeldingen gaan eraf. Hoofdstukkoppen krijgen al `# ` (`## ` voor
+een onderdeel), verzen springen in, cursief wordt _zo_. Altijd één titel per aanroep:
+de KB heeft databankrecht op de collectie als geheel.
+
+In beide gevallen komt er ook herkomst.json bij: waar en wanneer de tekst vandaan kwam.
+Het script stopt als de auteur volgens de bron niet overeenkomt met boek.json,
 zodat een verkeerd nummer niet ongemerkt een ander boek oplevert.
 Een bestaande bron.txt wordt alleen met --opnieuw overschreven.
 
 De naam Project Gutenberg hoort niet in het gedrukte boek: wie de licentie weghaalt,
 mag hun merknaam niet gebruiken. De herkomst staat daarom alleen in herkomst.json.
+Bij DBNL hoort de bronvermelding juist wel in het colofon; bouw.py zet die erin.
 """
 
 import datetime
@@ -22,9 +30,13 @@ import sys
 import time
 import unicodedata
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ADRES = "https://www.gutenberg.org/cache/epub/{nr}/pg{nr}.txt"
+DBNL_ADRES = "https://www.dbnl.org/nieuws/xml.php?id={id}"
+DBNL_WEG = {"note", "pb", "figure", "interpGrp", "interp", "xptr", "ptr", "fw"}  # niet van de auteur
+INSPRINGEN = "    "
 START = re.compile(r"^\*\*\* ?START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", re.M)
 EINDE = re.compile(r"^\*\*\* ?END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", re.M)
 
@@ -47,6 +59,76 @@ def uit_gutenberg(ruw):
     return kop, tekst.strip("\n") + "\n"
 
 
+def _regel(el):
+    """De tekst in een element als één regel: cursief als _zo_, noten en paginanummers eruit."""
+    delen = [el.text or ""]
+    for kind in el:
+        if kind.tag in DBNL_WEG:
+            pass
+        elif kind.tag == "lb":
+            delen.append(" ")
+        elif kind.tag == "hi" and "i" in (kind.get("rend") or "").split(";")[0].split():
+            binnen = _regel(kind).strip()
+            delen.append(f"_{binnen}_" if binnen else "")
+        else:
+            delen.append(_regel(kind))
+        delen.append(kind.tail or "")
+    return re.sub(r"\s+", " ", "".join(delen))
+
+
+def _blokken(el, uit, niveau=0):
+    """Loopt door de tekst en zet koppen, alinea's en verzen als blokken in `uit`."""
+    kop_gehad = False
+    for kind in el:
+        if kind.tag in DBNL_WEG or kind.tag in ("front", "back"):
+            continue
+        if kind.tag == "div":
+            _blokken(kind, uit, niveau + 1)
+        elif kind.tag == "head":
+            regel = _regel(kind).strip()
+            if not regel:
+                continue
+            # Alleen de eerste kop van een hoofdstuk of onderdeel is een kop; de rest
+            # (plaats en datum, aanhef van een brief) blijft gewone tekst.
+            uit.append(("#" * min(niveau, 2) + " " + regel) if not kop_gehad and niveau else regel)
+            kop_gehad = True
+        elif kind.tag == "lg":
+            regels = [_regel(l).strip() for l in kind.iter("l")]
+            if any(regels):
+                uit.append("\n".join(INSPRINGEN + r for r in regels if r))
+        elif kind.tag == "l":
+            if (r := _regel(kind).strip()):
+                uit.append(INSPRINGEN + r)
+        elif kind.tag in ("p", "q", "quote", "item", "cell"):
+            if (r := _regel(kind).strip()):
+                uit.append(r)
+        else:
+            _blokken(kind, uit, niveau)
+
+
+def uit_dbnl(xml):
+    """Geeft (kop, tekst): titel, auteur en gebruikt exemplaar uit de TEI-kop, en de tekst van de auteur."""
+    # Geen DTD inlezen: alleen de elementen zelf tellen.
+    xml = re.sub(r"<!DOCTYPE[^>]*>", "", xml, count=1)
+    wortel = ET.fromstring(xml.encode("utf-8"))
+    kop = {}
+    if (titel := wortel.find("teiHeader/fileDesc/titleStmt/title")) is not None:
+        kop["title"] = _regel(titel).strip()
+    if (auteur := wortel.find("teiHeader/fileDesc/titleStmt/author")) is not None:
+        kop["author"] = _regel(auteur).strip()
+    if (editie := wortel.find("teiHeader/fileDesc/editionStmt")) is not None:
+        kop["edition"] = " · ".join(r for p in editie.iter("p") if (r := _regel(p).strip()))[:2000]
+    tekst = wortel.find("text")
+    if tekst is None:
+        raise ValueError("geen <text> in de DBNL-XML")
+    blokken = []
+    for deel in tekst.iter("body"):
+        _blokken(deel, blokken)
+    if not blokken:
+        raise ValueError("geen tekst gevonden in <body>")
+    return kop, "\n\n".join(blokken) + "\n"
+
+
 def letters(tekst):
     """Kleine letters zonder accenten, voor het vergelijken van namen."""
     return unicodedata.normalize("NFKD", tekst).encode("ascii", "ignore").decode().lower()
@@ -58,7 +140,7 @@ def zelfde_auteur(volgens_boek, volgens_gutenberg):
     return achternaam in re.findall(r"\w+", letters(volgens_gutenberg))
 
 
-def download(adres, pogingen=4):
+def download(adres, pogingen=4, wacht=2):
     for poging in range(pogingen):
         try:
             verzoek = urllib.request.Request(adres, headers={"User-Agent": "uitvloed-werkplaats"})
@@ -67,8 +149,10 @@ def download(adres, pogingen=4):
         except OSError as fout:
             if poging == pogingen - 1:
                 raise
-            print(f"  {fout}; opnieuw over {2 ** (poging + 1)} s")
-            time.sleep(2 ** (poging + 1))
+            # DBNL geeft 429 bij te veel verzoeken: dan ruim wachten.
+            pauze = wacht * 2 ** (poging + 1)
+            print(f"  {fout}; opnieuw over {pauze} s")
+            time.sleep(pauze)
 
 
 def main(argv):
@@ -77,24 +161,34 @@ def main(argv):
         sys.exit(__doc__)
     map_ = Path(mappen[0])
     boek = json.loads((map_ / "boek.json").read_text("utf-8"))
-    if "gutenberg" not in boek:
-        sys.exit(f"Zet het e-booknummer als 'gutenberg' in {map_ / 'boek.json'}.")
+    if "gutenberg" not in boek and "dbnl" not in boek:
+        sys.exit(f"Zet het e-booknummer als 'gutenberg' of de titel-id als 'dbnl' in {map_ / 'boek.json'}.")
     if (map_ / "bron.txt").exists() and "--opnieuw" not in argv:
         sys.exit(f"{map_ / 'bron.txt'} bestaat al. Gebruik --opnieuw om hem te vervangen.")
 
-    adres = ADRES.format(nr=boek["gutenberg"])
-    print(f"Ophalen: {adres}")
-    kop, tekst = uit_gutenberg(download(adres))
+    if "dbnl" in boek:
+        if not re.fullmatch(r"[a-z0-9_]+", boek["dbnl"]):
+            sys.exit(f"'dbnl' in {map_ / 'boek.json'} moet één titel-id zijn, zoals wolf016hist01.")
+        adres = DBNL_ADRES.format(id=boek["dbnl"])
+        bron, sleutel = "DBNL", {"dbnl": boek["dbnl"]}
+        velden = ("title", "author", "edition")
+        print(f"Ophalen: {adres}")
+        kop, tekst = uit_dbnl(download(adres, wacht=6))
+    else:
+        adres = ADRES.format(nr=boek["gutenberg"])
+        bron, sleutel = f"Gutenberg #{boek['gutenberg']}", {"gutenberg": boek["gutenberg"]}
+        velden = ("title", "author", "language", "release date", "credits")
+        print(f"Ophalen: {adres}")
+        kop, tekst = uit_gutenberg(download(adres))
     if "auteur" in boek and not zelfde_auteur(boek["auteur"], kop.get("author", "")):
-        sys.exit(f"Gutenberg #{boek['gutenberg']} is van {kop.get('author', 'onbekend')!r}, "
+        sys.exit(f"{bron} is van {kop.get('author', 'onbekend')!r}, "
                  f"niet van {boek['auteur']!r}. Klopt het nummer?")
 
     (map_ / "bron.txt").write_text(tekst, "utf-8")
-    herkomst = {"bron": adres, "gutenberg": boek["gutenberg"], "opgehaald": datetime.date.today().isoformat(),
-                **{k: kop[k] for k in ("title", "author", "language", "release date", "credits") if k in kop}}
+    herkomst = {"bron": adres, **sleutel, "opgehaald": datetime.date.today().isoformat(),
+                **{k: kop[k] for k in velden if k in kop}}
     (map_ / "herkomst.json").write_text(json.dumps(herkomst, ensure_ascii=False, indent=2) + "\n", "utf-8")
     print(f"  {kop.get('title')} — {kop.get('author')}: {len(tekst.splitlines())} regels in {map_ / 'bron.txt'}")
-
 
 if __name__ == "__main__":
     main(sys.argv)

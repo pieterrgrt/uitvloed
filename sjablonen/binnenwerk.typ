@@ -51,6 +51,8 @@
 
   #if boek.at("oorspronkelijk", default: none) != none { boek.oorspronkelijk }
 
+  #if boek.at("bronvermelding", default: none) != none { boek.bronvermelding }
+
   Deze uitgave: uitvloed #nr(boek.nummer), #boek.jaar. \
   Gezet in EB Garamond. \
   uitvloed.nl
