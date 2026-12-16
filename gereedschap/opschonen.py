@@ -14,7 +14,8 @@ Wat het doet:
 - regels binnen een alinea worden aan elkaar gezet;
 - alinea's die door een paginawissel in tweeën zijn geknipt worden weer één;
 - rechte aanhalingstekens worden gekrulde (' → ‘ ’, " → “ ”);
-- een dubbel streepje (--, zo schrijven Gutenberg-teksten een gedachtestreep) wordt —;
+- een dubbel streepje (--, zo schrijven Gutenberg-teksten een gedachtestreep) wordt —,
+  net als een los streepje tussen spaties (zo schrijft DBNL het);
 - ingesprongen blokken worden citaten (`> `); zijn alle regels kort, dan is het een vers
   en blijven de regels onder elkaar staan;
 - hoofdstukkoppen krijgen een `# ` ervoor (een regel die al met `# ` of `## ` begint,
@@ -43,6 +44,7 @@ EINDTEKENS = ".!?…:;\"'»”’)]*"
 INSPRINGING = " \t\xa0"
 VERSREGEL = 60  # ingesprongen regels die allemaal korter zijn, zijn een vers
 AFBREEKSTREEPJE = re.compile(r"(\w)[-¬\u00ad]$")  # gewoon, ¬ of zacht afbreekstreepje
+LOS_STREEPJE = re.compile(r"(?<!\S)[-–](?!\S)")  # een streepje tussen spaties is een gedachtestreep
 # Na deze tekens (of aan het begin) opent een aanhalingsteken; anders sluit het.
 OPENT_NA = " \t\n([—–-"
 # Weggevallen letters aan het begin van een woord: 't, 'k, 's, 'n, 'm, 'r, 'ns.
@@ -138,6 +140,7 @@ def opschonen(ruw, instellingen=None):
         zin = re.sub(r"[ \t\xa0]+", " ", zin)
         if instellingen.get("streepjes", True):
             zin = zin.replace("--", "—")
+            zin = LOS_STREEPJE.sub("—", zin)
         if instellingen.get("aanhalingstekens_krullen", True):
             zin = krul(zin)
         return zin

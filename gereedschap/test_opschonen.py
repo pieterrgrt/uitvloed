@@ -85,8 +85,12 @@ class Opschonen(unittest.TestCase):
         self.assertEqual(schoon("--Haast je, Paul! zei ze.\n\nIn myn vak--ik ben makelaar.\n"),
                          "—Haast je, Paul! zei ze.\n\nIn myn vak—ik ben makelaar.\n")
 
+    def test_los_streepje_wordt_gedachtestreep(self):
+        self.assertEqual(schoon("- Ja, - zei hij – en zeide: kamperfoelie-struiken.\n"),
+                         "— Ja, — zei hij — en zeide: kamperfoelie-struiken.\n")
+
     def test_streepjes_uit_te_zetten(self):
-        self.assertEqual(schoon("a--b\n", streepjes=False), "a--b\n")
+        self.assertEqual(schoon("a--b - c\n", streepjes=False), "a--b - c\n")
 
     def test_cursief_blijft(self):
         self.assertEqual(schoon("Ik zeg: _waarheid_.\n"), "Ik zeg: _waarheid_.\n")

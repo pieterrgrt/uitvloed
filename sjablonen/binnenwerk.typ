@@ -44,7 +44,7 @@
   #text(font: schreefloos, size: 8pt, fill: gedempt, nr(boek.nummer))
 ]
 #page[
-  #set text(size: 7.5pt)
+  #set text(size: 7.5pt, hyphenate: false)
   #set par(justify: false, first-line-indent: 0pt, spacing: 0.9em)
   #v(1fr)
   #boek.titel — #boek.auteur
