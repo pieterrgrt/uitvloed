@@ -55,7 +55,7 @@ Van brontekst naar drukklare PDF's. Eenmalig: `pip install -r gereedschap/requir
    - `omslag.pdf` — achterkant, rug en voorkant met 3 mm afloop; de rugdikte volgt uit het aantal pagina's × `papierdikte_mm`.
 
    Met `--hulplijnen` komt er een omslag met snijrand en rug erbij, met `--voorbeeld` PNG's om snel te kijken.
-5. **Controleren.** `python3 gereedschap/controle.py boeken/<titel>` kijkt of het boek de drukker in mag: zijn de rechten vrij (`sterfjaar` of `rechtenvrij` in `boek.json`), hebben binnenwerk en omslag de juiste maten, past de rug bij het paginatal, zijn alle lettertypes ingebed, en staan er nog paginanummers, rechte aanhalingstekens of open cursief in `tekst.txt`. Bij een fout (✗) eindigt het script met code 1; waarschuwingen (!) zijn om na te kijken. Het vervangt de proefdruk niet: lees de PDF altijd zelf voordat er iets naar de drukker gaat.
+5. **Controleren.** `python3 gereedschap/controle.py boeken/<titel>` kijkt of het boek de drukker in mag: zijn de rechten vrij (`sterfjaar` of `rechtenvrij` in `boek.json`), hebben binnenwerk en omslag de juiste maten, past de rug bij het paginatal, zijn alle lettertypes ingebed, en staan er nog paginanummers, rechte aanhalingstekens of open cursief in `tekst.txt`. Een aantekening van wie de tekst digitaliseerde is een fout, want die is niet van de auteur. Bij een fout (✗) eindigt het script met code 1; waarschuwingen (!) zijn om na te kijken. Het vervangt de proefdruk niet: lees de PDF altijd zelf voordat er iets naar de drukker gaat.
 
 Opmaak in `tekst.txt` (het sjabloon zet die om):
 
