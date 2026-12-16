@@ -5,7 +5,7 @@
   "kleur": "reeks-06",
   "gutenberg": 19563,
   "sterfjaar": 1923,
-  "oorspronkelijk": "Eerste druk in boekvorm: Amsterdam, 1889.",
+  "oorspronkelijk": "Eerste druk in boekvorm: Amsterdam, 1889. Tekst naar de achtste druk.",
   "hoofdstukpatroon": "^Hoofdstuk [IVXLC]+\\.$",
   "onderkoppatroon": "^[IVXLC]+\\.$",
   "achterflap": [

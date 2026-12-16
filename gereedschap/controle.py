@@ -11,7 +11,8 @@ Draai eerst gereedschap/bouw.py. Het script kijkt naar:
 - lettertypes: alle lettertypes in beide PDF's ingebed;
 - tekst.txt:   wat het opschonen kan hebben laten staan (paginanummers, rechte
                aanhalingstekens, zachte afbreekstreepjes) en alinea's met een
-               oneven aantal _ (cursief dat niet sluit).
+               oneven aantal _ (cursief dat niet sluit). Aantekeningen van wie de tekst
+               digitaliseerde zijn een fout: die zijn niet van de auteur.
 
 Fouten (✗) houden het boek tegen; waarschuwingen (!) zijn om na te kijken.
 Komt er een fout uit, dan eindigt het script met code 1.
@@ -31,6 +32,11 @@ MM = 72 / 25.4  # PDF-punten per millimeter
 BREEDTE, HOOGTE, AFLOOP = 105, 148, 3  # zoals in sjablonen/uitvloed.typ
 VEELVOUD = 4  # binnenwerk.typ vult aan tot een veelvoud van vier
 SPELING = 0.3  # mm
+
+
+# Sporen van de digitaliseerder: initialen aan het eind van een toevoeging tussen haakjes,
+# een opengelaten bladzijnummer, of de naam van de bron.
+DIGITALISEERDER = re.compile(r"\([^()]*\bM\.\s?D\.\)|\[xxx\]|Transcriber['’]s note|Project Gutenberg", re.I)
 
 
 def fout(melding):
@@ -134,9 +140,12 @@ def lettertypes(pdf):
 
 
 def tekst(inhoud):
-    """Resten die het opschonen kan hebben laten staan; alleen waarschuwingen."""
+    """Resten die het opschonen kan hebben laten staan; waarschuwingen, behalve bij tekst die niet van de auteur is."""
     alineas = inhoud.split("\n\n")
     meldingen = []
+    if (sporen := DIGITALISEERDER.findall(inhoud)):
+        meldingen.append(fout(f"tekst.txt: {len(sporen)} aantekening(en) van de digitaliseerder, "
+                              f"bijv. „{sporen[0][:60]}”"))
     nummers = [a for a in alineas if re.fullmatch(r"\s*\d{1,4}\s*", a)]
     if nummers:
         meldingen.append(waarschuwing(f"tekst.txt: {len(nummers)} alinea('s) met alleen een getal "

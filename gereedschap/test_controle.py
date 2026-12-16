@@ -74,6 +74,11 @@ class Tekst(unittest.TestCase):
     def test_cursief_dat_niet_sluit(self):
         self.assertEqual(len(tekst("Een _open zin.\n\nGoed _dicht_.\n")), 1)
 
+    def test_aantekening_van_de_digitaliseerder_is_een_fout(self):
+        for regel in ("Zie blz. 319. (Zie de alinea die begint met: “En toen”, M.D.)", "Zie blz.[xxx]."):
+            self.assertEqual(tekens(tekst(regel + "\n")), ["✗"])
+        self.assertEqual(tekst("De heer M. D. (een vriend) kwam.\n"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
