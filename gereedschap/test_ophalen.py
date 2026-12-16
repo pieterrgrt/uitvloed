@@ -131,6 +131,39 @@ class DbnlKoppen(unittest.TestCase):
         _, tekst = uit_dbnl(_tei('<div><p>Zo <hi rend="i">a <hi rend="i">b</hi> c</hi> d.</p></div>'))
         self.assertEqual(tekst, "Zo _a b c_ d.\n")
 
+    def test_toegevoegde_kop_vervalt(self):
+        _, tekst = uit_dbnl(_tei('<div type="chapter"><head>[Een titel]</head><p>Een.</p></div>'))
+        self.assertEqual(tekst, "Een.\n")
+
+    def test_regel_tussen_haken_onder_een_kop_blijft(self):
+        _, tekst = uit_dbnl(_tei(
+            '<div type="chapter"><head>Brief 2</head><head>[Vervolg.]</head><p>Een.</p></div>'))
+        self.assertEqual(tekst, "# Brief 2\n\n[Vervolg.]\n\nEen.\n")
+
+    def test_proloog_in_hoofdstuk_zonder_kop(self):
+        _, tekst = uit_dbnl(_tei(
+            '<div type="chapter"><div type="section"><head rend="h3">Proloog</head></div>'
+            '<div type="section"><head rend="h4">I</head><p>Een.</p></div></div>'
+            '<div type="chapter"><head rend="h3">Eerste hoofdstuk</head>'
+            '<div type="section"><head rend="h4">I</head><p>Twee.</p></div></div>'))
+        self.assertEqual(tekst, "# Proloog\n\n## I\n\nEen.\n\n# Eerste hoofdstuk\n\n## I\n\nTwee.\n")
+
+
+class DbnlVerzen(unittest.TestCase):
+    def test_losse_versregels_zijn_een_blok(self):
+        _, tekst = uit_dbnl(_tei(
+            '<div><l>Een,</l><pb n="2"/><l>twee.</l><l>\xa0</l><l>Drie.</l><p>Proza.</p><l>Vier.</l></div>'))
+        self.assertEqual(tekst, "    Een,\n    twee.\n\n    Drie.\n\nProza.\n\n    Vier.\n")
+
+    def test_lege_regel_in_gedicht_begint_een_strofe(self):
+        _, tekst = uit_dbnl(_tei('<div><lg><l>Een,</l><l>twee.</l><l> </l><l>Drie.</l></lg></div>'))
+        self.assertEqual(tekst, "    Een,\n    twee.\n\n    Drie.\n")
+
+    def test_blokcitaat_springt_in_en_houdt_zijn_regels(self):
+        _, tekst = uit_dbnl(_tei(
+            '<div><q rend="bq">\n  <hi rend="i">Een,</hi><lb/><hi rend="i">twee.</hi>\n</q><p>Drie.</p></div>'))
+        self.assertEqual(tekst, "    _Een,_\n    _twee._\n\nDrie.\n")
+
 
 if __name__ == "__main__":
     unittest.main()

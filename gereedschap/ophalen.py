@@ -11,7 +11,8 @@ die ene titel en schrijft alleen de tekst van de auteur naar bron.txt. De kop me
 verantwoording van DBNL, voorwerk en nawerk van een editeur (front, back), noten,
 paginanummers en afbeeldingen gaan eraf. Hoofdstukkoppen krijgen al `# ` (`## ` voor
 een onderdeel binnen een hoofdstuk); bij een titel met delen krijgt ook het deel `# `,
-met de hoofdstukken eronder. Verzen springen in, cursief wordt _zo_. Altijd één titel per aanroep:
+met de hoofdstukken eronder. Een kop die DBNL zelf toevoegde, staat tussen [ ] en vervalt.
+Verzen en blokcitaten springen in, cursief wordt _zo_. Altijd één titel per aanroep:
 de KB heeft databankrecht op de collectie als geheel.
 
 In beide gevallen komt er ook herkomst.json bij: waar en wanneer de tekst vandaan kwam.
@@ -38,6 +39,7 @@ ADRES = "https://www.gutenberg.org/cache/epub/{nr}/pg{nr}.txt"
 DBNL_ADRES = "https://www.dbnl.org/nieuws/xml.php?id={id}"
 DBNL_WEG = {"note", "pb", "figure", "interpGrp", "interp", "xptr", "ptr", "fw"}  # niet van de auteur
 INSPRINGEN = "    "
+REGELEINDE = "\ue000"  # tijdelijk teken voor <lb/> in een blokcitaat
 START = re.compile(r"^\*\*\* ?START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", re.M)
 EINDE = re.compile(r"^\*\*\* ?END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", re.M)
 
@@ -60,7 +62,7 @@ def uit_gutenberg(ruw):
     return kop, tekst.strip("\n") + "\n"
 
 
-def _regel(el, cursief=False):
+def _regel(el, cursief=False, lb=" "):
     """De tekst in een element als één regel: cursief als _zo_, noten en paginanummers eruit.
 
     Cursief binnen cursief krijgt geen eigen underscores: _a b c_, niet _a _b_ c_."""
@@ -69,15 +71,15 @@ def _regel(el, cursief=False):
         if kind.tag in DBNL_WEG:
             pass
         elif kind.tag == "lb":
-            delen.append(" ")
+            delen.append(lb)
         elif kind.tag == "hi" and "i" in (kind.get("rend") or "").split(";")[0].split():
             if cursief:
-                delen.append(_regel(kind, True))
+                delen.append(_regel(kind, True, lb))
             else:
-                binnen = _regel(kind, True).strip()
+                binnen = _regel(kind, True, lb).strip()
                 delen.append(f"_{binnen}_" if binnen else "")
         else:
-            delen.append(_regel(kind, cursief))
+            delen.append(_regel(kind, cursief, lb))
         delen.append(kind.tail or "")
     return re.sub(r"\s+", " ", "".join(delen))
 
@@ -93,6 +95,39 @@ def _is_deel(div):
     return soort != "chapter" and any(d.get("type") == "chapter" for d in div.iter("div") if d is not div)
 
 
+def _kopniveau(div):
+    """Het niveau van de eerste eigen kop van een div: 3 voor rend="h3", None zonder kop of niveau."""
+    kop = div.find("head")
+    m = re.match(r"h(\d)", kop.get("rend") or "") if kop is not None else None
+    return int(m.group(1)) if m else None
+
+
+def _markeer_hoofdkoppen(body):
+    """Markeert onderdelen die de kop van hun hoofdstuk dragen (attribuut hoofdkop).
+
+    Soms heeft een hoofdstuk zelf geen kop en staat die in het eerste onderdeel: een proloog,
+    of hoofdstuk I na de opdracht. Zo'n kop heeft hetzelfde niveau (rend) als de koppen van
+    de andere hoofdstukken; de genummerde onderdelen daarna staan een niveau lager."""
+    hoofdstukken = [d for d in body.iter("div") if d.get("type") == "chapter"]
+    niveaus = [n for d in hoofdstukken if (n := _kopniveau(d))]
+    for hoofdstuk in hoofdstukken:
+        if hoofdstuk.find("head") is None:
+            for onderdeel in hoofdstuk.findall("div"):
+                if niveaus and _kopniveau(onderdeel) == min(niveaus):
+                    onderdeel.set("hoofdkop", "ja")
+
+
+def _strofen(regels):
+    """Versregels als ingesprongen blokken; een lege regel begint een nieuwe strofe."""
+    strofen = [[]]
+    for r in (_regel(l).strip() for l in regels):
+        if r:
+            strofen[-1].append(INSPRINGEN + r)
+        elif strofen[-1]:
+            strofen.append([])
+    return ["\n".join(s) for s in strofen if s]
+
+
 def _blokken(el, uit, kop=None):
     """Loopt door de tekst en zet koppen, alinea's en verzen als blokken in `uit`.
 
@@ -100,11 +135,19 @@ def _blokken(el, uit, kop=None):
     `## ` voor een onderdeel van een hoofdstuk, None buiten een div. Het niveau volgt
     het soort div, niet de diepte: bij deel > hoofdstuk blijft het hoofdstuk `# `."""
     kop_gehad = False
+    losse_regels = []  # opeenvolgende <l> buiten een <lg> zijn samen één gedicht
     for kind in el:
         if kind.tag in DBNL_WEG or kind.tag in ("front", "back"):
             continue
+        if kind.tag == "l":
+            losse_regels.append(kind)
+            continue
+        uit.extend(_strofen(losse_regels))
+        losse_regels = []
         if kind.tag == "div":
-            if kop is None or (kop == "# " and _is_deel(kind)):
+            if kind.get("hoofdkop"):
+                _blokken(kind, uit, "# ")
+            elif kop is None or (kop == "# " and _is_deel(kind)):
                 _blokken(kind, uit, "# ")
             elif kop == "# " and _is_deel(el):
                 _blokken(kind, uit, "# ")  # hoofdstuk in een deel
@@ -114,22 +157,24 @@ def _blokken(el, uit, kop=None):
             regel = _regel(kind).strip()
             if not regel:
                 continue
+            if not kop_gehad and re.fullmatch(r"\[[^\[\]]*\]", regel):
+                continue  # door DBNL toegevoegd, niet van de auteur
             # Alleen de eerste kop van een hoofdstuk of onderdeel is een kop; de rest
             # (plaats en datum, aanhef van een brief) blijft gewone tekst.
             uit.append(kop + regel if not kop_gehad and kop else regel)
             kop_gehad = True
         elif kind.tag == "lg":
-            regels = [_regel(l).strip() for l in kind.iter("l")]
+            uit.extend(_strofen(kind.iter("l")))
+        elif kind.tag in ("q", "quote") and kind.get("rend") == "bq":
+            regels = [r.strip() for r in _regel(kind, lb=REGELEINDE).split(REGELEINDE)]
             if any(regels):
                 uit.append("\n".join(INSPRINGEN + r for r in regels if r))
-        elif kind.tag == "l":
-            if (r := _regel(kind).strip()):
-                uit.append(INSPRINGEN + r)
         elif kind.tag in ("p", "q", "quote", "item", "cell"):
             if (r := _regel(kind).strip()):
                 uit.append(r)
         else:
             _blokken(kind, uit, kop)
+    uit.extend(_strofen(losse_regels))
 
 
 def uit_dbnl(xml):
@@ -149,6 +194,7 @@ def uit_dbnl(xml):
         raise ValueError("geen <text> in de DBNL-XML")
     blokken = []
     for deel in tekst.iter("body"):
+        _markeer_hoofdkoppen(deel)
         _blokken(deel, blokken)
     if not blokken:
         raise ValueError("geen tekst gevonden in <body>")
