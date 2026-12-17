@@ -9,7 +9,8 @@ from pathlib import Path
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DictionaryObject, NameObject
 
-from controle import MM, binnenwerk, lettertypes, omslag, paginagegevens, rechten, tekst
+from controle import (MM, binnenwerk, lettertypes, omslag, paginagegevens, rechten,
+                      schrijf_nalezen, tekst, verdacht)
 
 
 def pdf(*maten, letter=None):
@@ -122,6 +123,70 @@ class Tekst(unittest.TestCase):
         self.assertEqual(tekst("Een zin [sic].\n"), [])
 
 
+def soorten(inhoud):
+    return [soort for _, soort, _ in verdacht(inhoud)]
+
+
+class Verdacht(unittest.TestCase):
+    def test_herhaalde_letters(self):
+        for woord in ("Johannnes", "Johannss", "russtte"):
+            self.assertIn("herhaalde letters", soorten(f"{woord} liep.\n"))
+        self.assertNotIn("herhaalde letters", soorten("Johannes liep met III en brrr.\n"))
+
+    def test_hoofdletter_na_komma(self):
+        beginselen = "Hij kwam. Hij ging. Hij bleef. Hij won. Hij sliep. Hij at. Hij las. Hij zweeg. "
+        self.assertIn("hoofdletter na komma", soorten(beginselen + "De meid hem zoo geleerd, Hij bad.\n"))
+        self.assertNotIn("hoofdletter na komma",
+                         soorten("Johannes kwam. Johannes ging. De meester zei, Johannes bad.\n"))
+        self.assertNotIn("hoofdletter na komma", soorten("Hij kwam moe, maar hij ging.\n"))
+
+    def test_punt_en_kleine_letter(self):
+        self.assertIn("punt en kleine letter", soorten("Het was stil. toen kwam hij.\n"))
+        self.assertNotIn("punt en kleine letter",
+                         soorten("Zie blz. 319 enz. en meer. Hij kwam ... en d.w.z. iets.\n"))
+
+    def test_spatie_voor_leesteken(self):
+        self.assertIn("spatie voor leesteken", soorten("Hier , daar !\n"))
+        self.assertNotIn("spatie voor leesteken", soorten("Hier, daar. Wacht ... even.\n"))
+
+    def test_dubbel_leesteken(self):
+        self.assertIn("dubbel leesteken", soorten("Ja,, nee.\n"))
+        self.assertIn("dubbel leesteken", soorten("Klaar,. Nu.\n"))
+        self.assertNotIn("dubbel leesteken", soorten("Wacht... even. Wat?! De heer J., Van W.\n"))
+
+    def test_aanhalingsteken_sluit_niet(self):
+        self.assertIn("aanhalingsteken sluit niet", soorten("‘Hij kwam\n"))
+        self.assertNotIn("aanhalingsteken sluit niet",
+                         soorten("‘Hij kwam,’ zei hij. ’s Morgens ging Max’ vader naar zoo’n huis.\n"))
+        self.assertNotIn("aanhalingsteken sluit niet",
+                         soorten("De trap op, ‘tgeen hem goed deed, en na ‘et eerste perron.\n"))
+
+    def test_los_streepje_aan_woord(self):
+        self.assertIn("los streepje aan woord", soorten("zwart zagen -muren en bodem.\n"))
+        self.assertNotIn("los streepje aan woord", soorten("een lepel en -vork.\n"))
+        self.assertNotIn("los streepje aan woord", soorten("Ik heb met mijn ken- nissen gepraat.\n"))
+
+    def test_rn_voor_m(self):
+        self.assertIn("rn voor m", soorten("met met met met met rnet hem.\n"))
+        self.assertNotIn("rn voor m", soorten("met rnet.\n"))
+        self.assertNotIn("rn voor m", soorten("met met met met met bernard.\n"))
+
+    def test_regelnummer_en_soort_voor_waarschuwing_niet_fout(self):
+        inhoud = "Johannnes liep.\n\nzwart zagen -muren.\n"
+        self.assertEqual([(r, s) for r, s, _ in verdacht(inhoud)],
+                         [(1, "herhaalde letters"), (3, "los streepje aan woord")])
+        meldingen = tekst(inhoud)
+        self.assertTrue(all(teken == "!" for teken, _ in meldingen))
+        self.assertTrue(any("1 × herhaalde letters" in m for _, m in meldingen))
+
+    def test_rapport_schrijft_alle_plekken(self):
+        with tempfile.TemporaryDirectory() as map_:
+            map_ = Path(map_)
+            pad = schrijf_nalezen(map_, "Johannnes liep.\n\nzwart zagen -muren.\n")
+            self.assertEqual(pad, map_ / "uit" / "nalezen.txt")
+            regels = pad.read_text("utf-8").splitlines()
+            self.assertEqual(regels[0], "1: herhaalde letters — Johannnes")
+            self.assertTrue(regels[1].startswith("3: los streepje aan woord — "))
 
 
 if __name__ == "__main__":
