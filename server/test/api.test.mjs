@@ -1,17 +1,19 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { openDatabase } from '../src/db.mjs';
-import { maakApp } from '../src/app.mjs';
+import { maakApp, maakRemmer } from '../src/app.mjs';
 
 const boeken = [
   { nummer: 7, titel: 'De stille kade', auteur: 'Marieke Vondel', status: 'pre-order', preorders: 412 },
   { nummer: 6, titel: 'Nachtwacht in juli', auteur: 'Joost Berghuis', status: 'verschenen' },
 ];
 const mails = [];
+const groteCss = 'body{color:#222}\n'.repeat(200);
 let server, basis, db;
 
 before(async () => {
@@ -22,6 +24,8 @@ before(async () => {
   writeFileSync(join(site, '404.html'), '<h1>Niet gevonden</h1>');
   writeFileSync(join(site, 'sitemap.xml'), '<urlset><url><loc>https://uitvloed.nl/reeks/</loc></url></urlset>');
   writeFileSync(join(site, 'robots.txt'), 'User-agent: *\n');
+  writeFileSync(join(site, 'groot.css'), groteCss);
+  writeFileSync(join(site, 'letter.woff2'), 'letter');
   db = openDatabase(':memory:');
   server = createServer();
   await new Promise((r) => server.listen(0, r));
@@ -30,6 +34,17 @@ before(async () => {
   server.on('request', maakApp({ db, mailer, boeken, basisUrl: basis, siteMap: site }));
 });
 after(() => { server.close(); db.sluiten(); });
+
+// Ruwe HTTP-aanvraag zonder automatische decompressie, om ETag en inhoudscodering te controleren.
+const ruw = (pad, { headers = {}, method = 'GET' } = {}) => new Promise((resolve, reject) => {
+  const verzoek = request(basis + pad, { method, headers }, (res) => {
+    const stukken = [];
+    res.on('data', (deel) => stukken.push(deel));
+    res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(stukken) }));
+  });
+  verzoek.on('error', reject);
+  verzoek.end();
+});
 
 const post = (pad, body, { cookie, origin = basis, method = 'POST' } = {}) => fetch(basis + pad, {
   method, body: JSON.stringify(body),
@@ -120,4 +135,88 @@ test('controleert e-mailadres, terugadres en aantal pogingen', async () => {
   let laatste;
   for (let i = 0; i < 4; i++) laatste = await post('/api/inloggen', { email: 'vierde@voorbeeld.nl' });
   assert.equal(laatste.status, 429);
+});
+
+test('stuurt beveiligingskoppen op elke reactie', async () => {
+  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+  const reacties = [
+    await fetch(basis + '/'),
+    await fetch(basis + '/api/tellers'),
+    await fetch(basis + '/bestaat-niet/'),
+    await fetch(basis + '/api/onbekend'),
+    await post('/api/preorders', { nummer: 7 }),
+  ];
+  assert.deepEqual(reacties.map((r) => r.status), [200, 200, 404, 404, 401]);
+  for (const r of reacties) {
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(r.headers.get('referrer-policy'), 'same-origin');
+    assert.equal(r.headers.get('content-security-policy'), csp);
+    assert.equal(r.headers.get('strict-transport-security'), null);
+  }
+});
+
+test('comprimeert tekstbestanden met brotli of gzip en bewaart ze op pad en mtime', async () => {
+  const verwacht = Buffer.from(groteCss);
+
+  const br = await ruw('/groot.css', { headers: { 'Accept-Encoding': 'gzip, br' } });
+  assert.equal(br.status, 200);
+  assert.equal(br.headers['content-encoding'], 'br');
+  assert.equal(br.headers.vary, 'Accept-Encoding');
+  assert.deepEqual(brotliDecompressSync(br.body), verwacht);
+
+  const gz = await ruw('/groot.css', { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(gz.status, 200);
+  assert.equal(gz.headers['content-encoding'], 'gzip');
+  assert.deepEqual(gunzipSync(gz.body), verwacht);
+
+  const zonder = await ruw('/groot.css');
+  assert.equal(zonder.status, 200);
+  assert.equal(zonder.headers['content-encoding'], undefined);
+  assert.deepEqual(zonder.body, verwacht);
+  assert.equal(zonder.headers.vary, 'Accept-Encoding');
+
+  const klein = await ruw('/robots.txt', { headers: { 'Accept-Encoding': 'br, gzip' } });
+  assert.equal(klein.headers['content-encoding'], undefined);
+  assert.equal(klein.body.toString(), 'User-agent: *\n');
+});
+
+test('gebruikt ETag met inhoudscodering en beantwoordt If-None-Match met 304', async () => {
+  const identiek = await ruw('/groot.css');
+  const br = await ruw('/groot.css', { headers: { 'Accept-Encoding': 'br' } });
+  const gz = await ruw('/groot.css', { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.ok(identiek.headers.etag);
+  assert.notEqual(br.headers.etag, identiek.headers.etag);
+  assert.notEqual(gz.headers.etag, identiek.headers.etag);
+  assert.notEqual(br.headers.etag, gz.headers.etag);
+
+  const geen = await ruw('/groot.css', { headers: { 'Accept-Encoding': 'br', 'If-None-Match': br.headers.etag } });
+  assert.equal(geen.status, 304);
+  assert.equal(geen.body.length, 0);
+  assert.equal(geen.headers.etag, br.headers.etag);
+  assert.equal(geen.headers.vary, 'Accept-Encoding');
+
+  const ander = await ruw('/groot.css', { headers: { 'Accept-Encoding': 'gzip', 'If-None-Match': br.headers.etag } });
+  assert.equal(ander.status, 200);
+  assert.ok(ander.body.length > 0);
+});
+
+test('geeft lettertypes een langdurige onveranderlijke cache', async () => {
+  const letter = await fetch(basis + '/letter.woff2');
+  assert.equal(letter.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+  const css = await fetch(basis + '/groot.css');
+  assert.equal(css.headers.get('cache-control'), 'public, max-age=3600');
+});
+
+test('de remmer wist niet alles bij veel sleutels en laat verlopen pogingen weer toe', async () => {
+  const remmer = maakRemmer(1, 60 * 60 * 1000);
+  for (let i = 0; i <= 10000; i++) assert.equal(remmer(`ip-${i}`), true);
+  // De limiet van een recente sleutel blijft staan; de oudste sleutel is verwijderd.
+  assert.equal(remmer('ip-10000'), false);
+  assert.equal(remmer('ip-0'), true);
+
+  const kort = maakRemmer(1, 20);
+  assert.equal(kort('a'), true);
+  assert.equal(kort('a'), false);
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(kort('a'), true);
 });

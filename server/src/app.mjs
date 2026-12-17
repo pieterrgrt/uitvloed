@@ -2,6 +2,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
+import { promisify } from 'node:util';
+import { brotliCompress, gzip as gzipCompress } from 'node:zlib';
 import { inlogmail } from './mail.mjs';
 import { boekPad } from '../../site/reeks.mjs';
 
@@ -10,6 +12,15 @@ const SESSIE_GELDIG_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_BODY = 4 * 1024;
 const COOKIE = 'uv_sessie';
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+const MIN_COMPRESSIE_BYTEN = 1024;
+const COMPRIMEER_EXTENSIES = new Set(['.html', '.css', '.js', '.json', '.svg', '.xml', '.txt']);
+const BEVEILIGINGSKOPPEN = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'same-origin',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+};
+const brotli = promisify(brotliCompress);
+const gzip = promisify(gzipCompress);
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -26,17 +37,49 @@ class Fout extends Error {
 }
 
 // Eenvoudige teller per sleutel (IP of e-mailadres) om misbruik van het inlogformulier te beperken.
-function maakRemmer(max, vensterMs) {
+export function maakRemmer(max, vensterMs) {
   const pogingen = new Map();
   return (sleutel) => {
     const nu = Date.now();
     const lijst = (pogingen.get(sleutel) ?? []).filter((t) => nu - t < vensterMs);
     if (lijst.length >= max) return false;
     lijst.push(nu);
+    pogingen.delete(sleutel);
     pogingen.set(sleutel, lijst);
-    if (pogingen.size > 10000) pogingen.clear();
+    if (pogingen.size > 10000) {
+      for (const [k, tijden] of pogingen) {
+        if (tijden.every((t) => nu - t >= vensterMs)) pogingen.delete(k);
+      }
+      while (pogingen.size > 10000) pogingen.delete(pogingen.keys().next().value);
+    }
     return true;
   };
+}
+
+function kiesCodering(header) {
+  const waarden = new Map();
+  for (const deel of String(header ?? '').split(',')) {
+    const [naam, ...rest] = deel.trim().toLowerCase().split(';');
+    if (!naam) continue;
+    let q = 1;
+    for (const param of rest) {
+      const [sleutel, waarde] = param.trim().split('=');
+      if (sleutel === 'q') q = Number.parseFloat(waarde);
+    }
+    waarden.set(naam, Number.isFinite(q) ? q : 0);
+  }
+  const kwaliteit = (naam) => (waarden.has(naam) ? waarden.get(naam) : (waarden.get('*') ?? 0));
+  if (kwaliteit('br') > 0) return 'br';
+  if (kwaliteit('gzip') > 0) return 'gzip';
+  return null;
+}
+
+function etagPast(header, etag) {
+  if (!header) return false;
+  return String(header).split(',').some((deel) => {
+    const waarde = deel.trim();
+    return waarde === '*' || waarde === etag || waarde.replace(/^W\//, '') === etag;
+  });
 }
 
 function leesCookie(req, naam) {
@@ -71,6 +114,7 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
   const perIp = maakRemmer(10, 15 * 60 * 1000);
   const perEmail = maakRemmer(3, 15 * 60 * 1000);
   const boekVan = new Map(boeken.map((b) => [b.nummer, b]));
+  const compressie = new Map();
 
   const sessieCookie = (waarde, maxAge) =>
     `${COOKIE}=${waarde}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${veilig ? '; Secure' : ''}`;
@@ -174,16 +218,43 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
       info = await stat(doel).catch(() => null);
     }
     if (!info?.isFile()) throw new Fout(404, 'Niet gevonden.');
-    const type = TYPES[extname(doel)] ?? 'application/octet-stream';
-    res.writeHead(200, {
-      'Content-Type': type,
-      'Cache-Control': type.startsWith('text/html') ? 'no-cache' : 'public, max-age=3600',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    res.end(req.method === 'HEAD' ? undefined : await readFile(doel));
+    const extensie = extname(doel);
+    const type = TYPES[extensie] ?? 'application/octet-stream';
+    const codering = COMPRIMEER_EXTENSIES.has(extensie) && info.size > MIN_COMPRESSIE_BYTEN
+      ? kiesCodering(req.headers['accept-encoding'])
+      : null;
+    const etag = `"${info.size.toString(16)}-${Math.trunc(info.mtimeMs).toString(16)}${codering ? '-' + codering : ''}"`;
+    const cache = type.startsWith('text/html')
+      ? 'no-cache'
+      : extensie === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=3600';
+    const koppen = { 'Content-Type': type, 'Cache-Control': cache, Vary: 'Accept-Encoding', ETag: etag };
+    if (codering) koppen['Content-Encoding'] = codering;
+    if (etagPast(req.headers['if-none-match'], etag)) {
+      res.writeHead(304, koppen);
+      return res.end();
+    }
+    if (req.method === 'HEAD') {
+      res.writeHead(200, koppen);
+      return res.end();
+    }
+    let inhoud = await readFile(doel);
+    if (codering) {
+      let bewaard = compressie.get(doel);
+      if (!bewaard || bewaard.mtimeMs !== info.mtimeMs || bewaard.size !== info.size) {
+        bewaard = { mtimeMs: info.mtimeMs, size: info.size };
+        compressie.set(doel, bewaard);
+      }
+      if (!bewaard[codering]) {
+        bewaard[codering] = codering === 'br' ? await brotli(inhoud) : await gzip(inhoud);
+      }
+      inhoud = bewaard[codering];
+    }
+    res.writeHead(200, koppen);
+    res.end(inhoud);
   }
 
   return async function verwerk(req, res) {
+    for (const [naam, waarde] of Object.entries(BEVEILIGINGSKOPPEN)) res.setHeader(naam, waarde);
     const pad = new URL(req.url, basis).pathname;
     try {
       if (pad === '/api' || pad.startsWith('/api/')) await api(req, res, pad);
