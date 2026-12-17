@@ -87,6 +87,7 @@ Instellingen in `boek.json`:
 | `onderkoppatroon` | reguliere expressie voor onderkoppen binnen een hoofdstuk (`## `) |
 | `streepjes`, `aanhalingstekens_krullen`, `citaten` | `false` zet het omzetten van `--` en losse streepjes, het krullen van aanhalingstekens of het herkennen van citaten uit |
 | `weg` | lijst reguliere expressies voor regels die weg moeten (kopregels met titel of auteur) |
+| `schrap` | lijst reguliere expressies voor alinea's vóór de eerste `# `-kop (zonder `> `) die weg moeten, zoals de titelpagina van de bron; past een patroon nergens, dan stopt het script |
 | `vervangen` | lijst van paren `["oud", "nieuw"]`: letterlijke vervangingen die `opschonen.py` als laatste doet, ook bij `--opnieuw`; staat `oud` nergens, dan stopt het script |
 | `papierdikte_mm` | dikte van één vel (twee pagina's), op te vragen bij de drukker; standaard 0,1 |
 | `rug_mm` | vaste rugdikte als de drukker die zelf opgeeft |
