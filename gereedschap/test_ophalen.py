@@ -197,5 +197,27 @@ class DbnlWitregels(unittest.TestCase):
         self.assertEqual(tekst, f"# I\n\n{self.EEN}\n")
 
 
+class DbnlEditeur(unittest.TestCase):
+    XML = _tei('<div type="chapter"><head>I.</head><p>Een.</p></div>'
+               '<div type="chapter"><head><hi rend="i">Nawoord</hi> bij de herdruk.</head><p>Van de editeur.</p>'
+               '<div type="section"><head>Aantekening.</head><p>Ook.</p></div></div>')
+
+    def test_nawoord_in_de_hoofdtekst_stopt(self):
+        with self.assertRaisesRegex(ValueError, "Nawoord bij de herdruk"):
+            uit_dbnl(self.XML)
+
+    def test_weglaten_haalt_het_hele_onderdeel_weg(self):
+        _, tekst = uit_dbnl(self.XML, weglaten=["Nawoord bij de herdruk."])
+        self.assertEqual(tekst, "# I.\n\nEen.\n")
+
+    def test_behouden_laat_het_staan(self):
+        _, tekst = uit_dbnl(self.XML, behouden=["Nawoord bij de herdruk."])
+        self.assertIn("Van de editeur.", tekst)
+
+    def test_weglaten_met_een_tikfout_stopt(self):
+        with self.assertRaisesRegex(ValueError, "staan niet in de tekst"):
+            uit_dbnl(self.XML, weglaten=["Nawoord"])
+
+
 if __name__ == "__main__":
     unittest.main()
