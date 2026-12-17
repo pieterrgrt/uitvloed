@@ -136,6 +136,23 @@ class Opschonen(unittest.TestCase):
     def test_windows_regeleinden_en_formfeed(self):
         self.assertEqual(schoon("Een\r\nzin.\f2\fNieuw.\r\n"), "Een zin.\n\nNieuw.\n")
 
+    def test_vervangen(self):
+        self.assertEqual(schoon("# Historie. [Eerste deel]\n\nTekst.\n",
+                                vervangen=[["Historie. [Eerste deel]", "Historie."]]),
+                         "# Historie.\n\nTekst.\n")
+
+    def test_vervangen_werkt_op_de_opgemaakte_tekst(self):
+        self.assertEqual(schoon('Hij zei "ja".\n', vervangen=[["“ja”", "“nee”"]]),
+                         "Hij zei “nee”.\n")
+
+    def test_vervangen_tekst_niet_gevonden(self):
+        with self.assertRaises(ValueError):
+            schoon("Tekst.\n", vervangen=[["ontbreekt", "iets"]])
+
+    def test_vervangen_verkeerde_vorm(self):
+        with self.assertRaises(ValueError):
+            schoon("Tekst.\n", vervangen=[["alleen één"]])
+
 
 if __name__ == "__main__":
     unittest.main()
