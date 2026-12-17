@@ -36,8 +36,9 @@
   #set align(center)
   #v(18%)
   #text(font: schreefloos, weight: "bold", size: 8.5pt, tracking: 0.1em, upper(boek.auteur))
-  #v(6mm)
-  #par(justify: false, leading: 0.5em, text(style: "italic", size: 20pt, boek.titel))
+  // Houd de titel op dezelfde hoogte als voorheen, nu de lettergrootte buiten par staat.
+  #v(6mm - 6.3pt)
+  #text(style: "italic", size: 20pt, par(justify: false, leading: 0.5em, boek.titel))
   #v(1fr)
   #text(font: schreefloos, weight: "bold", size: 10pt, tracking: -0.02em)[uitvloed]
   #h(0.6em)
