@@ -148,18 +148,21 @@ def _kopniveau(div):
 
 
 def _markeer_hoofdkoppen(body):
-    """Markeert onderdelen die de kop van hun hoofdstuk dragen (attribuut hoofdkop).
+    """Markeert onderdelen die de kop van hun hoofdstuk dragen en geeft het hoofdstukniveau terug.
 
     Soms heeft een hoofdstuk zelf geen kop en staat die in het eerste onderdeel: een proloog,
     of hoofdstuk I na de opdracht. Zo'n kop heeft hetzelfde niveau (rend) als de koppen van
-    de andere hoofdstukken; de genummerde onderdelen daarna staan een niveau lager."""
+    de andere hoofdstukken; de genummerde onderdelen daarna staan een niveau lager. Een deelkop
+    boven het eerste hoofdstuk heeft een hoger niveau en valt daardoor buiten de meerderheid."""
     hoofdstukken = [d for d in body.iter("div") if d.get("type") == "chapter"]
     niveaus = [n for d in hoofdstukken if (n := _kopniveau(d))]
+    hoofdstukniveau = max(set(niveaus), key=lambda n: (niveaus.count(n), n)) if niveaus else None
     for hoofdstuk in hoofdstukken:
         if hoofdstuk.find("head") is None:
             for onderdeel in hoofdstuk.findall("div"):
-                if niveaus and _kopniveau(onderdeel) == min(niveaus):
+                if hoofdstukniveau is not None and _kopniveau(onderdeel) == hoofdstukniveau:
                     onderdeel.set("hoofdkop", "ja")
+    return hoofdstukniveau
 
 
 def _strofen(regels):
@@ -199,12 +202,13 @@ def _scenewissels(el):
     return wissels
 
 
-def _blokken(el, uit, kop=None):
+def _blokken(el, uit, kop=None, hoofdstukniveau=None):
     """Loopt door de tekst en zet koppen, alinea's en verzen als blokken in `uit`.
 
     `kop` is het kopteken van de div waarin we zitten: `# ` voor een deel of hoofdstuk,
     `## ` voor een onderdeel van een hoofdstuk, None buiten een div. Het niveau volgt
-    het soort div, niet de diepte: bij deel > hoofdstuk blijft het hoofdstuk `# `."""
+    het soort div, niet de diepte: bij deel > hoofdstuk blijft het hoofdstuk `# `.
+    `hoofdstukniveau` is het gewone rend-niveau van de eerste kop van een hoofdstuk."""
     kop_gehad = False
     wissels = _scenewissels(el)
     losse_regels = []  # opeenvolgende <l> buiten een <lg> zijn samen één gedicht
@@ -218,22 +222,29 @@ def _blokken(el, uit, kop=None):
         losse_regels = []
         if kind.tag == "div":
             if kind.get("hoofdkop"):
-                _blokken(kind, uit, "# ")
+                _blokken(kind, uit, "# ", hoofdstukniveau)
             elif kop is None or (kop == "# " and _is_deel(kind)):
-                _blokken(kind, uit, "# ")
+                _blokken(kind, uit, "# ", hoofdstukniveau)
             elif kop == "# " and _is_deel(el):
-                _blokken(kind, uit, "# ")  # hoofdstuk in een deel
+                _blokken(kind, uit, "# ", hoofdstukniveau)  # hoofdstuk in een deel
             else:
-                _blokken(kind, uit, "## ")
+                _blokken(kind, uit, "## ", hoofdstukniveau)
         elif kind.tag == "head":
             regel = _regel(kind).strip()
             if not regel:
                 continue
             if not kop_gehad and re.fullmatch(r"\[[^\[\]]*\]", regel):
                 continue  # door DBNL toegevoegd, niet van de auteur
-            # Alleen de eerste kop van een hoofdstuk of onderdeel is een kop; de rest
-            # (plaats en datum, aanhef van een brief) blijft gewone tekst.
-            uit.append(kop + regel if not kop_gehad and kop else regel)
+            eerste_niveau = _kopniveau(el)
+            m = re.match(r"h(\d)", kind.get("rend") or "")
+            dit_niveau = int(m.group(1)) if m else None
+            tweede_hoofdstuk = (
+                kop_gehad and kop == "# " and el.get("type") == "chapter"
+                and hoofdstukniveau is not None and dit_niveau == hoofdstukniveau
+                and eerste_niveau is not None and eerste_niveau < hoofdstukniveau)
+            # Na een deelkop kan de eerste brief ook een hoofdstukkop zijn. Andere volgende
+            # koppen (plaats en datum, aanhef van een brief) blijven gewone tekst.
+            uit.append(kop + regel if kop and (not kop_gehad or tweede_hoofdstuk) else regel)
             kop_gehad = True
         elif kind.tag == "lg":
             uit.extend(_strofen(kind.iter("l")))
@@ -247,7 +258,7 @@ def _blokken(el, uit, kop=None):
             elif (r := _regel(kind).strip()):
                 uit.append(r)
         else:
-            _blokken(kind, uit, kop)
+            _blokken(kind, uit, kop, hoofdstukniveau)
     uit.extend(_strofen(losse_regels))
 
 
@@ -276,8 +287,8 @@ def uit_dbnl(xml, weglaten=(), behouden=()):
                          "'weglaten' (niet van de auteur) of 'behouden' (wel van de auteur)")
     blokken = []
     for deel in tekst.iter("body"):
-        _markeer_hoofdkoppen(deel)
-        _blokken(deel, blokken)
+        hoofdstukniveau = _markeer_hoofdkoppen(deel)
+        _blokken(deel, blokken, hoofdstukniveau=hoofdstukniveau)
     if not blokken:
         raise ValueError("geen tekst gevonden in <body>")
     return kop, "\n\n".join(blokken) + "\n"
