@@ -20,6 +20,8 @@ before(async () => {
   writeFileSync(join(site, 'index.html'), '<h1>Vandaag</h1>');
   writeFileSync(join(site, 'reeks', 'index.html'), '<h1>De reeks</h1>');
   writeFileSync(join(site, '404.html'), '<h1>Niet gevonden</h1>');
+  writeFileSync(join(site, 'sitemap.xml'), '<urlset><url><loc>https://uitvloed.nl/reeks/</loc></url></urlset>');
+  writeFileSync(join(site, 'robots.txt'), 'User-agent: *\n');
   db = openDatabase(':memory:');
   server = createServer();
   await new Promise((r) => server.listen(0, r));
@@ -53,6 +55,16 @@ test('levert de site en een 404-pagina', async () => {
   assert.equal(weg.status, 404);
   assert.match(await weg.text(), /Niet gevonden/);
   assert.equal((await fetch(basis + '/%2e%2e/%2e%2e/etc/passwd')).status, 404);
+});
+
+test('levert sitemap.xml en robots.txt met het juiste inhoudstype', async () => {
+  const sitemap = await fetch(basis + '/sitemap.xml');
+  assert.equal(sitemap.status, 200);
+  assert.match(sitemap.headers.get('content-type'), /^application\/xml/);
+  assert.match(await sitemap.text(), /\/reeks\//);
+  const robots = await fetch(basis + '/robots.txt');
+  assert.equal(robots.status, 200);
+  assert.match(robots.headers.get('content-type'), /^text\/plain/);
 });
 
 test('tellers tonen alleen pre-orderboeken, met de startwaarde', async () => {
