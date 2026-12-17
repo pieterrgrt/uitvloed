@@ -15,7 +15,8 @@ Wat het doet:
 - alinea's die door een paginawissel in tweeën zijn geknipt worden weer één;
 - rechte aanhalingstekens worden gekrulde (' → ‘ ’, " → “ ”);
 - een dubbel streepje (--, zo schrijven Gutenberg-teksten een gedachtestreep) wordt —,
-  net als een los streepje tussen spaties (zo schrijft DBNL het);
+  net als een los streepje tussen spaties en een los streepje vóór een leesteken
+  (zo schrijft DBNL het);
 - ingesprongen blokken worden citaten (`> `); zijn alle regels kort, dan is het een vers
   en blijven de regels onder elkaar staan (uit DBNL blijven ze dat altijd, want daar
   geeft de bron zelf aan wat een vers is, ook in een dichtbundel);
@@ -45,7 +46,7 @@ EINDTEKENS = ".!?…:;\"'»”’)]*"
 INSPRINGING = " \t\xa0"
 VERSREGEL = 60  # ingesprongen regels die allemaal korter zijn, zijn een vers
 AFBREEKSTREEPJE = re.compile(r"(\w)[-¬\u00ad]$")  # gewoon, ¬ of zacht afbreekstreepje
-LOS_STREEPJE = re.compile(r"(?<!\S)[-–](?!\S)")  # een streepje tussen spaties is een gedachtestreep
+LOS_STREEPJE = re.compile(r"(?<!\S)[-–](?=\s|$|[,;:.!?])")  # een los streepje vóór spatie, eind of leesteken is een gedachtestreep
 # Na deze tekens (of aan het begin) opent een aanhalingsteken; anders sluit het.
 OPENT_NA = " \t\n([—–-"
 # Weggevallen letters aan het begin van een woord: 't, 'k, 's, 'n, 'm, 'r, 'ns.

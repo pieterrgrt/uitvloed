@@ -89,6 +89,15 @@ class Opschonen(unittest.TestCase):
         self.assertEqual(schoon("- Ja, - zei hij – en zeide: kamperfoelie-struiken.\n"),
                          "— Ja, — zei hij — en zeide: kamperfoelie-struiken.\n")
 
+    def test_los_streepje_voor_leesteken_wordt_gedachtestreep(self):
+        self.assertEqual(schoon("hij heeft zich laten zakken -, de sneeuw.\n"),
+                         "hij heeft zich laten zakken —, de sneeuw.\n")
+        self.assertEqual(schoon("de stad hiet -. Hare zuster -; dan -! of -? en -: zo.\n"),
+                         "de stad hiet —. Hare zuster —; dan —! of —? en —: zo.\n")
+        self.assertEqual(schoon("acht- à tien, Noord-Holland, -1 graad.\n"),
+                         "acht- à tien, Noord-Holland, -1 graad.\n")
+        self.assertEqual(schoon("zakken -, de\n", streepjes=False), "zakken -, de\n")
+
     def test_streepjes_uit_te_zetten(self):
         self.assertEqual(schoon("a--b - c\n", streepjes=False), "a--b - c\n")
 
