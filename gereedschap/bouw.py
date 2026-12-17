@@ -5,6 +5,7 @@ Gebruik: python3 gereedschap/bouw.py boeken/<titel> [--hulplijnen] [--voorbeeld]
 Schrijft naar boeken/<titel>/uit/:
 - binnenwerk.pdf  A6, aangevuld tot een veelvoud van vier pagina's;
 - omslag.pdf      achterkant + rug + voorkant met 3 mm afloop;
+- gegevens.json   paginatal, rugdikte en maat van het omslagvel, voor andere scripts;
 met --hulplijnen ook omslag-hulplijnen.pdf (snijrand en rug zichtbaar),
 met --voorbeeld PNG's van het omslag en de eerste pagina's om snel te bekijken.
 
@@ -91,6 +92,11 @@ def main(argv):
     boek["rug_mm"] = rug
     invoer["boek"] = json.dumps(boek)
     zet("omslag.typ", uit / "omslag.pdf", invoer)
+    omslag_mm = [round(2 * 105 + rug + 6, 1), 148 + 6]
+    (uit / "gegevens.json").write_text(json.dumps(
+        {"paginas": paginas, "rug_mm": rug, "omslag_mm": omslag_mm,
+         "nummer": boek["nummer"], "titel": boek["titel"]},
+        ensure_ascii=False, indent=2) + "\n", "utf-8")
     if "--hulplijnen" in opties:
         zet("omslag.typ", uit / "omslag-hulplijnen.pdf", {**invoer, "hulplijnen": "ja"})
     if "--voorbeeld" in opties:
@@ -102,6 +108,7 @@ def main(argv):
     print(f"  binnenwerk  {uit / 'binnenwerk.pdf'}: {paginas} pagina's, 105 × 148 mm")
     print(f"  omslag      {uit / 'omslag.pdf'}: rug {rug} mm, "
           f"vel {2 * 105 + rug + 6:.1f} × {148 + 6} mm (met 3 mm afloop)")
+    print(f"  gegevens    {uit / 'gegevens.json'}")
     print(f"Controleer daarna: python3 gereedschap/controle.py {mappen[0]}")
 
 
