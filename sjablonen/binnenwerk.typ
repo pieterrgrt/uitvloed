@@ -89,11 +89,18 @@
 
 // — Romp —
 
+#let doorlopend = boek.at("hoofdstukken_doorlopend", default: false)
+
 #show heading.where(level: 1): it => {
-  pagebreak(weak: true)
-  v(22mm)
-  align(center, text(size: 12pt, style: "italic", weight: "regular", it.body))
-  v(9mm)
+  if doorlopend {
+    block(above: 14mm, below: 7mm, sticky: true, width: 100%,
+      align(center, text(size: 12pt, style: "italic", weight: "regular", it.body)))
+  } else {
+    pagebreak(weak: true)
+    v(22mm)
+    align(center, text(size: 12pt, style: "italic", weight: "regular", it.body))
+    v(9mm)
+  }
 }
 #show heading.where(level: 2): it => block(above: 1.6em, below: 1.1em, width: 100%,
   align(center, text(size: 9.5pt, weight: "regular", it.body)))
@@ -104,7 +111,7 @@
   header: context {
     // Geen kop op een pagina waar een hoofdstuk begint.
     let hier = here().page()
-    if query(heading.where(level: 1)).any(h => h.location().page() == hier) { return }
+    if not doorlopend and query(heading.where(level: 1)).any(h => h.location().page() == hier) { return }
     let links = calc.even(hier)
     set align(if links { left } else { right })
     klein(text(style: "italic", if links { boek.auteur } else { boek.titel }))

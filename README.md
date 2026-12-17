@@ -88,6 +88,7 @@ Instellingen in `boek.json`:
 | `weg` | lijst reguliere expressies voor regels die weg moeten (kopregels met titel of auteur) |
 | `papierdikte_mm` | dikte van één vel (twee pagina's), op te vragen bij de drukker; standaard 0,1 |
 | `rug_mm` | vaste rugdikte als de drukker die zelf opgeeft |
+| `hoofdstukken_doorlopend` | `true`: een hoofdstuk begint niet op een nieuwe pagina maar na witruimte (voor brieven of korte hoofdstukken); standaard `false` |
 
 `python3 -m unittest discover gereedschap` test de scripts (zonder netwerk); GitHub draait die tests en zet en controleert het proefboek bij elke wijziging.
 
