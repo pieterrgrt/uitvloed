@@ -145,6 +145,30 @@ class Opschonen(unittest.TestCase):
     def test_windows_regeleinden_en_formfeed(self):
         self.assertEqual(schoon("Een\r\nzin.\f2\fNieuw.\r\n"), "Een zin.\n\nNieuw.\n")
 
+
+    def test_kader_wordt_gewone_regels(self):
+        ruw = ("   ____________________________\n"
+               "   |                          |\n"
+               "   |         LAST & Co        |\n"
+               "   |                          |\n"
+               "   |       MAKELAARS IN KOFFI |\n"
+               "   |__________________________|\n\n"
+               "Een.\n\nTwee.\n\nDrie.\n\nVier.\n\nVijf.\n\nZes.\n\nZeven.\n")
+        self.assertEqual(schoon(ruw), "> LAST & Co\n> MAKELAARS IN KOFFI\n\n"
+                                      "Een.\n\nTwee.\n\nDrie.\n\nVier.\n\nVijf.\n\nZes.\n\nZeven.\n")
+
+    def test_schrap_haalt_alineas_voor_de_eerste_kop_weg(self):
+        ruw = "   TITEL\n\nGeschreven door\n\n# Eerste hoofdstuk\n\nTITEL\n\nTekst.\n\nNog een.\n"
+        tekst, verslag, _ = opschonen(ruw, {"schrap": [r"TITEL", r"Geschreven door"]})
+        self.assertEqual(tekst, "# Eerste hoofdstuk\n\nTITEL\n\nTekst.\n\nNog een.\n")
+        self.assertEqual(verslag["geschrapt"], 2)
+
+    def test_schrap_patroon_niet_gevonden(self):
+        with self.assertRaises(ValueError):
+            schoon("Een zin.\n", schrap=[r"ontbreekt"])
+        with self.assertRaises(ValueError):
+            schoon("# Kop\n\nTITEL\n", schrap=[r"TITEL"])
+
     def test_vervangen(self):
         self.assertEqual(schoon("# Historie. [Eerste deel]\n\nTekst.\n",
                                 vervangen=[["Historie. [Eerste deel]", "Historie."]]),

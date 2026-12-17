@@ -8,6 +8,8 @@ alleen met --opnieuw, zodat je correcties niet verloren gaan.
 
 Wat het doet:
 - paginanummers en losse koppen/voetregels verdwijnen;
+- alinea's vóór de eerste `# `-kop die bij `schrap` passen verdwijnen (bijv. een titelpagina);
+- een tekenkader van `|` en `___` wordt gewone tekst;
 - woorden die aan het eind van een regel zijn afgebroken worden weer heel, behalve als
   ze elders in de tekst met streepje staan (gouverneur-generaal) en nergens zonder,
   of als het al een keten met streepjes is (om-den-wille);
@@ -76,6 +78,7 @@ def opschonen(ruw, instellingen=None):
     hoofdstuk = re.compile(instellingen.get("hoofdstukpatroon", HOOFDSTUK_STANDAARD))
     onderkop = re.compile(instellingen["onderkoppatroon"]) if instellingen.get("onderkoppatroon") else None
     weg = [re.compile(p) for p in instellingen.get("weg", [])]
+    schrap = [re.compile(p) for p in instellingen.get("schrap", [])]
     uit_dbnl = "dbnl" in instellingen
     verslag = Counter()
     heelgemaakt = []
@@ -156,6 +159,24 @@ def opschonen(ruw, instellingen=None):
     inspringen_telt = instellingen.get("citaten", True) and \
         (uit_dbnl or sum(r[:1] in INSPRINGING for r in gevuld) < 0.5 * len(gevuld))
 
+    def zonder_kader(regels):
+        """Herken een tekenkader (`|` en `___`) en geeft de regels erbinnen terug."""
+        if len(regels) < 3:
+            return None
+        rand = re.compile(r"[_|]+")
+        if not all(rand.fullmatch(r) or re.fullmatch(r"\|.*\|", r) for r in regels):
+            return None
+        if not any(rand.fullmatch(r) for r in regels):
+            return None
+        inhoud = []
+        for r in regels:
+            if rand.fullmatch(r):
+                continue
+            binnen = r[1:-1].strip()
+            if binnen:
+                inhoud.append(binnen)
+        return inhoud or None
+
     def opmaak(zin):
         zin = re.sub(r"[ \t\xa0]+", " ", zin)
         if instellingen.get("streepjes", True):
@@ -169,6 +190,10 @@ def opschonen(ruw, instellingen=None):
     for blok in blokken:
         ingesprongen = inspringen_telt and all(r[:1] in INSPRINGING for r in blok)
         blok = [r.strip() for r in blok]
+        kader = zonder_kader(blok)
+        if kader is not None:
+            blok = kader
+            verslag["kaders"] += 1
         if len(blok) == 1 and re.match(r"#{1,2} \S", blok[0]):
             # Een kop die de bron al aangeeft (ophalen.py uit DBNL-XML).
             soort = "kop" if blok[0].startswith("# ") else "onderkop"
@@ -218,6 +243,25 @@ def opschonen(ruw, instellingen=None):
         else:
             uit.append(t)
     verslag["alineas"] = sum(1 for s, _ in alineas if s == "tekst")
+    if schrap:
+        einde = next((i for i, alinea in enumerate(uit) if alinea.startswith("# ")), len(uit))
+        gebruikt = [0] * len(schrap)
+        over, geschrapt = [], 0
+        for i, alinea in enumerate(uit):
+            if i < einde:
+                zonder = "\n".join(r[2:] if r.startswith("> ") else r for r in alinea.split("\n"))
+                passend = [j for j, patroon in enumerate(schrap) if patroon.fullmatch(zonder)]
+                if passend:
+                    for j in passend:
+                        gebruikt[j] += 1
+                    geschrapt += 1
+                    continue
+            over.append(alinea)
+        for j, patroon in enumerate(schrap):
+            if gebruikt[j] == 0:
+                raise ValueError(f"geen alinea vóór de eerste #-kop past bij patroon uit 'schrap': {patroon.pattern!r}")
+        verslag["geschrapt"] += geschrapt
+        uit = over
     tekst = "\n\n".join(uit) + "\n"
     for paar in instellingen.get("vervangen", []):
         if not (isinstance(paar, list) and len(paar) == 2 and all(isinstance(deel, str) for deel in paar)):
@@ -248,8 +292,8 @@ def main(argv):
         sys.exit(f"{map_}: {fout}.")
     (map_ / "tekst.txt").write_text(tekst, "utf-8")
     print(f"{map_ / 'tekst.txt'} geschreven.")
-    for sleutel in ("hoofdstukken", "onderkoppen", "alineas", "paginanummers", "kopregels", "afbrekingen", "streepjes behouden",
-                    "verzen", "citaten", "alineas samengevoegd", "vervangen"):
+    for sleutel in ("hoofdstukken", "onderkoppen", "alineas", "paginanummers", "kopregels", "kaders", "geschrapt",
+                    "afbrekingen", "streepjes behouden", "verzen", "citaten", "alineas samengevoegd", "vervangen"):
         print(f"  {sleutel:22} {verslag[sleutel]}")
     if heelgemaakt:
         # Controleer deze lijst: "zee-en" hoort bijvoorbeeld niet "zeeen" te worden.
