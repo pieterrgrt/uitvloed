@@ -12,7 +12,9 @@ verantwoording van DBNL, voorwerk en nawerk van een editeur (front, back), noten
 paginanummers en afbeeldingen gaan eraf. Hoofdstukkoppen krijgen al `# ` (`## ` voor
 een onderdeel binnen een hoofdstuk); bij een titel met delen krijgt ook het deel `# `,
 met de hoofdstukken eronder. Een kop die DBNL zelf toevoegde, staat tussen [ ] en vervalt.
-Verzen en blokcitaten springen in, cursief wordt _zo_. Altijd één titel per aanroep:
+Verzen en blokcitaten springen in, cursief wordt _zo_. Een witregel in de druk (bij DBNL
+een lege alinea) wordt een scènewissel `***`, behalve rond een ondertekening, datum of
+aanhef in een brief. Altijd één titel per aanroep:
 de KB heeft databankrecht op de collectie als geheel.
 
 In beide gevallen komt er ook herkomst.json bij: waar en wanneer de tekst vandaan kwam.
@@ -39,6 +41,8 @@ ADRES = "https://www.gutenberg.org/cache/epub/{nr}/pg{nr}.txt"
 DBNL_ADRES = "https://www.dbnl.org/nieuws/xml.php?id={id}"
 DBNL_WEG = {"note", "pb", "figure", "interpGrp", "interp", "xptr", "ptr", "fw"}  # niet van de auteur
 INSPRINGEN = "    "
+KORTE_ALINEA = 30  # korter is bij een witregel een ondertekening, datum of aanhef
+ZINSEINDE = re.compile(r"[.!?…][\s'\"’”»)_–—-]*$")  # ook met aanhalingsteken of streepje erachter
 REGELEINDE = "\ue000"  # tijdelijk teken voor <lb/> in een blokcitaat
 START = re.compile(r"^\*\*\* ?START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", re.M)
 EINDE = re.compile(r"^\*\*\* ?END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", re.M)
@@ -128,6 +132,32 @@ def _strofen(regels):
     return ["\n".join(s) for s in strofen if s]
 
 
+def _is_witregel(el):
+    """Een lege alinea is een witregel in de druk; een alinea met alleen een afbeelding niet."""
+    return el.tag == "p" and not _regel(el).strip() and el.find(".//figure") is None
+
+
+def _scenewissels(el):
+    """De witregels direct in `el` die een scènewissel zijn.
+
+    In een roman scheidt een witregel twee scènes. In een brievenroman staat hij ook om een
+    ondertekening, een datum of een aanhef heen. Het verschil zit in de buren: bij een
+    scènewissel zijn dat twee echte alinea's, en sluit de eerste een zin af. Een slotgroet
+    loopt door ("ik ben" / "Uwe liefhebbende Vriendin," / de naam)."""
+    kinderen = [k for k in el if k.tag not in DBNL_WEG]
+    wissels = set()
+    for i, kind in enumerate(kinderen):
+        if not _is_witregel(kind) or i == 0 or kinderen[i - 1].tag != "p":
+            continue
+        na = next((k for k in kinderen[i:] if not _is_witregel(k)), None)
+        if na is None or na.tag != "p":
+            continue
+        voor, na = _regel(kinderen[i - 1]).strip(), _regel(na).strip()
+        if min(len(voor), len(na)) >= KORTE_ALINEA and ZINSEINDE.search(voor) and not na.endswith(","):
+            wissels.add(kind)
+    return wissels
+
+
 def _blokken(el, uit, kop=None):
     """Loopt door de tekst en zet koppen, alinea's en verzen als blokken in `uit`.
 
@@ -135,6 +165,7 @@ def _blokken(el, uit, kop=None):
     `## ` voor een onderdeel van een hoofdstuk, None buiten een div. Het niveau volgt
     het soort div, niet de diepte: bij deel > hoofdstuk blijft het hoofdstuk `# `."""
     kop_gehad = False
+    wissels = _scenewissels(el)
     losse_regels = []  # opeenvolgende <l> buiten een <lg> zijn samen één gedicht
     for kind in el:
         if kind.tag in DBNL_WEG or kind.tag in ("front", "back"):
@@ -170,7 +201,9 @@ def _blokken(el, uit, kop=None):
             if any(regels):
                 uit.append("\n".join(INSPRINGEN + r for r in regels if r))
         elif kind.tag in ("p", "q", "quote", "item", "cell"):
-            if (r := _regel(kind).strip()):
+            if kind in wissels:
+                uit.append("***")
+            elif (r := _regel(kind).strip()):
                 uit.append(r)
         else:
             _blokken(kind, uit, kop)

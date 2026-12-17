@@ -165,5 +165,37 @@ class DbnlVerzen(unittest.TestCase):
         self.assertEqual(tekst, "    _Een,_\n    _twee._\n\nDrie.\n")
 
 
+class DbnlWitregels(unittest.TestCase):
+    EEN = "Op de Burgerschool bleef ik zes jaren."
+    TWEE = "Eindelijk was de groote dag van het examen daar."
+
+    def wissel(self, voor, tussen, na):
+        return "***" in uit_dbnl(_tei(f"<div><p>{voor}</p>{tussen}<p>{na}</p></div>"))[1]
+
+    def test_lege_alinea_wordt_een_scenewissel(self):
+        _, tekst = uit_dbnl(_tei(f'<div><p>{self.EEN}</p><p>\xa0</p><pb n="2"/><p/><p>{self.TWEE}</p></div>'))
+        self.assertEqual(tekst, f"{self.EEN}\n\n***\n\n{self.TWEE}\n")
+
+    def test_rond_een_ondertekening_geen_scenewissel(self):
+        self.assertFalse(self.wissel(self.EEN, "<p/>", "Sara Burgerhart."))
+        self.assertFalse(self.wissel("Sara Burgerhart.", "<p/>", self.TWEE))
+        self.assertFalse(self.wissel("ik ben met de grootste affectie uwe ware Vriendin,", "<p/>", self.TWEE))
+
+    def test_slotgroet_is_geen_scenewissel(self):
+        self.assertFalse(self.wissel("en geloof, dat ik altoos met achting ben", "<p/>", self.TWEE))
+        self.assertFalse(self.wissel(self.EEN, "<p/>", "Denk aan uwen tederbeminnenden Vriend,"))
+
+    def test_zinseinde_met_aanhalingsteken_of_streepje(self):
+        self.assertTrue(self.wissel("‘dat jij toch niet meer verandert.’", "<p/>", self.TWEE))
+        self.assertTrue(self.wissel("maar dat was dan ook werkelijk alles. -", "<p/>", self.TWEE))
+
+    def test_afbeelding_is_geen_witregel(self):
+        self.assertFalse(self.wissel(self.EEN, "<p><figure><xptr/></figure></p>", self.TWEE))
+
+    def test_lege_alinea_aan_begin_of_eind_vervalt(self):
+        _, tekst = uit_dbnl(_tei(f"<div><head>I</head><p/><p>{self.EEN}</p><p/></div>"))
+        self.assertEqual(tekst, f"# I\n\n{self.EEN}\n")
+
+
 if __name__ == "__main__":
     unittest.main()
