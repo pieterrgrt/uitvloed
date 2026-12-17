@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#e3e2de">
 <title>{{ titel }}</title>
 <meta name="description" content="{{ beschrijving or slogan }}">
+<link rel="canonical" href="{{ site.url }}{{ page.url }}">
+{%- if noindex %}
+<meta name="robots" content="noindex">
+{%- endif %}
 <link rel="preload" href="/letters/texgyreheros-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
