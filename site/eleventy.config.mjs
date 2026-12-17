@@ -7,6 +7,7 @@ export default function (config) {
 
   config.addGlobalData('slogan', 'Nederlandse klassiekers als pocket van € 10, gedrukt zodra 500 lezers een exemplaar hebben gereserveerd.');
   config.addGlobalData('bouwjaar', new Date().getFullYear());
+  config.addGlobalData('site', { url: 'https://uitvloed.nl' });
 
   // № 07
   config.addFilter('nr', (n) => '№ ' + String(n).padStart(2, '0'));
