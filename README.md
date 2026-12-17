@@ -4,7 +4,7 @@ uitvloed geeft Nederlandse klassiekers opnieuw uit als pocket, maar drukt een bo
 
 ## De website
 
-De site staat in `site/` en is een [Eleventy](https://www.11ty.dev/)-project. Elk boek heeft een eigen gegevensbestand in `site/boeken/`; daaruit maakt Eleventy de homepage, de catalogus (`/reeks/`) en per titel een boekpagina (`/reeks/07-de-stille-kade/`). De server in `server/` levert die pagina's en regelt het inloggen (met een link per e-mail) en de pre-orders.
+De site staat in `site/` en is een [Eleventy](https://www.11ty.dev/)-project. Elk boek heeft een eigen gegevensbestand in `site/boeken/`; daaruit maakt Eleventy de homepage, de catalogus (`/reeks/`) en per titel een boekpagina (`/reeks/10-max-havelaar/`). De server in `server/` levert die pagina's en regelt het inloggen (met een link per e-mail) en de pre-orders.
 
 ```sh
 cd site && npm install
@@ -93,7 +93,7 @@ Instellingen in `boek.json`:
 
 `python3 -m unittest discover gereedschap` test de scripts (zonder netwerk); GitHub draait die tests en zet en controleert het proefboek bij elke wijziging.
 
-In `boeken/` staan de eerste drie: *Max Havelaar* (№ 10), *De kleine Johannes* (№ 11) en *Eline Vere* (№ 12), elk met een `werkverslag.md` met wat er nog beslist moet worden.
+In `boeken/` staan de eerste drie: *Max Havelaar* (№ 10), *De kleine Johannes* (№ 11) en *Eline Vere* (№ 12), en het proefboek `_proef` dat GitHub bij elke wijziging zet en controleert.
 
 ## Proefdruk bestellen
 
