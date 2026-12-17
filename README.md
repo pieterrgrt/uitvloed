@@ -41,7 +41,7 @@ Klopt er iets niet (veld vergeten, nummer dubbel, onbekende status), dan stopt d
 
 ## Een boek zetten
 
-Van brontekst naar drukklare PDF's. Eenmalig: `pip install -r gereedschap/requirements.txt` (Typst, pypdf en de overige Python-pakketten; de lettertypes staan in `sjablonen/letters/`).
+Van brontekst naar drukklare PDF's. Eenmalig: `pip install -r gereedschap/requirements.txt` (Typst, pypdf en de overige Python-pakketten; de lettertypes staan in `sjablonen/letters/`). Alles in één keer, zonder stap 3: `python3 gereedschap/maak.py boeken/<titel>`; het slaat ophalen en opschonen over als `bron.txt` of `tekst.txt` al bestaan.
 
 1. **Brontekst ophalen.** Maak `boeken/<titel>/boek.json` met titel, auteur, nummer, kleur, `sterfjaar` en de bron: het e-booknummer als `gutenberg` (zie `boeken/max-havelaar/`) of de titel-id van DBNL als `dbnl` (bijv. `wolf016hist01`, uit het adres van de titelpagina). `python3 gereedschap/ophalen.py boeken/<titel>` downloadt de tekst en schrijft `bron.txt` en `herkomst.json`. Klopt de auteur niet met boek.json, dan stopt het.
    - **Gutenberg:** de kop en licentie gaan eraf. De naam Project Gutenberg hoort niet in het gedrukte boek; de herkomst staat in `herkomst.json`.
