@@ -14,12 +14,15 @@ Draai eerst gereedschap/bouw.py. Het script kijkt naar:
                aanhalingstekens, zachte afbreekstreepjes) en alinea's met een
                oneven aantal _ (cursief dat niet sluit). Aantekeningen van wie de tekst
                digitaliseerde zijn een fout: die zijn niet van de auteur.
+               Ook waarschijnlijke zetfouten (zie `verdacht()`); met `--rapport`
+               komen alle plekken in uit/nalezen.txt met regelnummer.
 
 Fouten (✗) houden het boek tegen; waarschuwingen (!) zijn om na te kijken.
 Komt er een fout uit, dan eindigt het script met code 1.
 Een geslaagde controle vervangt de proefdruk niet.
 """
 
+import collections
 import datetime
 import json
 import re
@@ -39,6 +42,178 @@ SPELING = 0.3  # mm
 # Sporen van de digitaliseerder: initialen aan het eind van een toevoeging tussen haakjes,
 # een opengelaten bladzijnummer, of de naam van de bron.
 DIGITALISEERDER = re.compile(r"\([^()]*\bM\.\s?D\.\)|\[xxx\]|Transcriber['’]s note|Project Gutenberg", re.I)
+
+# Afkortingen waarop een punt geen zinseinde is (zonder punt, kleine letters).
+AFKORTINGEN = {
+    "afd", "art", "bijv", "blz", "bv", "byv", "ca", "dhr", "dr", "dwz", "ed", "enz", "etc",
+    "fig", "hs", "ind", "jr", "mevr", "mr", "ned", "nederl", "nl", "no", "nr", "p", "pp",
+    "prof", "resp", "sr", "st", "t.w", "t.a.v", "uitg", "vgl", "vlgg", "vs", "zgn", "zg",
+}
+
+# Woorden die met ‘ beginnen maar eigenlijk een apostrof zijn (’t, ’s, oude spelling).
+CONTRACTIES = {"t", "s", "n", "m", "k", "d", "r", "et", "es", "en", "nen",
+               "tgeen", "tzelfde", "tzy", "twelk", "savends", "slands"}
+
+SOORTEN = (
+    "herhaalde letters",
+    "hoofdletter na komma",
+    "punt en kleine letter",
+    "spatie voor leesteken",
+    "dubbel leesteken",
+    "aanhalingsteken sluit niet",
+    "los streepje aan woord",
+    "rn voor m",
+)
+
+
+def regelnummer(inhoud, positie):
+    return inhoud.count("\n", 0, positie) + 1
+
+
+def fragment(inhoud, begin, eind, extra=25):
+    """Kort stukje tekst rond een plek, op één regel."""
+    stuk = inhoud[max(0, begin - extra):min(len(inhoud), eind + extra)]
+    return re.sub(r"\s+", " ", stuk).strip()
+
+
+def contractie(alinea, i):
+    """Staat er na een ‘ een apostrofwoord zoals ‘t of ‘tgeen?"""
+    nxt = alinea[i + 1] if i + 1 < len(alinea) else ""
+    if nxt.isdigit():
+        return True
+    woord = re.match(r"[A-Za-z]+", alinea[i + 1:])
+    return bool(woord) and woord.group().lower() in CONTRACTIES
+
+
+def tel_aanhalingstekens(alinea, zonder_contracties=False):
+    """Openingen en sluitingen van ‘…’, zonder apostroffen zoals ’t, zoo’n en Max’."""
+    diepte = openingen = sluitingen = 0
+    for i, teken in enumerate(alinea):
+        if teken == "‘":
+            if zonder_contracties and contractie(alinea, i):
+                continue
+            openingen += 1
+            diepte += 1
+        elif teken == "’":
+            nxt = alinea[i + 1] if i + 1 < len(alinea) else ""
+            if nxt.isalpha():  # zoo’n, ’t, da’s
+                continue
+            if diepte > 0:
+                sluitingen += 1
+                diepte -= 1
+            # anders een apostrof aan het eind (Max’)
+    return openingen, sluitingen
+
+
+def verdacht(inhoud):
+    """Waarschijnlijke zetfouten: (regelnummer, soort, fragment), op volgorde van regel."""
+    uit = []
+    # Drie dezelfde letters, of twee dubbele medeklinkers na elkaar (russtte).
+    # Woorden die op een reeks dezelfde letters eindigen (III, brrr) slaan we over.
+    for m in re.finditer(r"[A-Za-zÀ-ÿ]+", inhoud):
+        woord = m.group()
+        if re.fullmatch(r"[IVXLCDM]+", woord):  # Romeinse getallen
+            continue
+        plek = None
+        for t in re.finditer(r"([A-Za-zÀ-ÿ])\1\1", woord):
+            if t.end() < len(woord):
+                plek = plek if plek is not None else m.start() + t.start()
+        t = re.search(r"([bcdfghjklmnpqrstvwxz])\1([bcdfghjklmnpqrstvwxz])\2", woord, re.I)
+        if t and plek is None:
+            plek = m.start() + t.start()
+        if plek is not None:
+            uit.append((regelnummer(inhoud, plek), "herhaalde letters", woord))
+
+    # Komma gevolgd door een hoofdletterwoord dat elders vrijwel altijd een zin begint.
+    hoofdletters = collections.defaultdict(lambda: [0, 0])
+    for m in re.finditer(r"[A-ZÀ-ÖØ-Þ][a-zà-ÿ]+", inhoud):
+        j = m.start() - 1
+        while j >= 0 and inhoud[j] in " \t\n":
+            j -= 1
+        k = j
+        while k >= 0 and inhoud[k] in "’\"'»)]":
+            k -= 1
+        voor = inhoud[k] if k >= 0 else "\n"
+        hoofdletters[m.group()][0] += 1
+        if k < 0 or voor in "\n.!?…:;—–-‘«»\"":
+            hoofdletters[m.group()][1] += 1
+    for m in re.finditer(r",[ \t]+([A-ZÀ-ÖØ-Þ][a-zà-ÿ]+)", inhoud):
+        woord = m.group(1)
+        totaal, vooraan = hoofdletters[woord]
+        if totaal >= 3 and vooraan / totaal >= 0.85:
+            uit.append((regelnummer(inhoud, m.start()), "hoofdletter na komma",
+                        fragment(inhoud, m.start(), m.end(), 15)))
+
+    # Punt gevolgd door een kleine letter, niet na een afkorting of ...
+    def token_voor(tekst, i):
+        j = i
+        while j > 0 and (tekst[j - 1].isalpha() or tekst[j - 1] == "."):
+            j -= 1
+        return tekst[j:i]
+
+    for m in re.finditer(r"(?<!\.)\.[ \t]+([a-zà-ÿ])", inhoud):
+        token = token_voor(inhoud, m.start()).lower()
+        if not token or token in AFKORTINGEN or all(len(deel) <= 1 for deel in token.split(".")):
+            continue
+        uit.append((regelnummer(inhoud, m.start()), "punt en kleine letter",
+                    fragment(inhoud, m.start(), m.end(), 15)))
+
+    # Spatie vóór los leesteken (niet vóór ...).
+    for m in re.finditer(r"[ \t]+([,.;:!?])", inhoud):
+        if m.group(1) == "." and m.end() < len(inhoud) and inhoud[m.end()] == ".":
+            continue
+        uit.append((regelnummer(inhoud, m.start()), "spatie voor leesteken",
+                    fragment(inhoud, m.start(), m.end(), 15)))
+
+    # Dubbele leestekens (,, of ,.); ellipsis en ?! tellen niet.
+    for m in re.finditer(r"[,.;:!?]{2,}", inhoud):
+        reeks = m.group()
+        if ".." in reeks or reeks in ("?!", "!?", ".,"):
+            continue
+        uit.append((regelnummer(inhoud, m.start()), "dubbel leesteken",
+                    fragment(inhoud, m.start(), m.end(), 15)))
+
+    # Alinea met ongelijke aantallen ‘ en ’.
+    positie = 0
+    for alinea in inhoud.split("\n\n"):
+        openingen, sluitingen = tel_aanhalingstekens(alinea)
+        if openingen != sluitingen:
+            zonder = tel_aanhalingstekens(alinea, zonder_contracties=True)
+            if zonder[0] != zonder[1]:
+                uit.append((regelnummer(inhoud, positie), "aanhalingsteken sluit niet",
+                            fragment(alinea, 0, min(len(alinea), 45), 0)))
+        positie += len(alinea) + 2
+
+    # Los streepje dat aan een woord vastzit (zagen -muren).
+    for m in re.finditer(r"(?:^|\s)-([A-Za-zÀ-ÿ]\w*)", inhoud):
+        ervoor = inhoud[max(0, m.start() - 15):m.start()].split()
+        if ervoor and ervoor[-1].lower() in ("en", "of", "noch", "tot", "als", "dan", "à", "a"):
+            continue
+        uit.append((regelnummer(inhoud, m.start() + 1), "los streepje aan woord",
+                    fragment(inhoud, m.start(), m.end(), 15)))
+
+    # Woord dat één keer voorkomt en door rn → m een veelvoorkomend woord wordt.
+    woorden = list(re.finditer(r"[A-Za-zÀ-ÿ]+", inhoud))
+    telling = collections.Counter(m.group().lower() for m in woorden)
+    for m in woorden:
+        woord = m.group().lower()
+        if telling[woord] == 1 and "rn" in woord:
+            met_m = woord.replace("rn", "m")
+            if telling[met_m] >= 5:
+                uit.append((regelnummer(inhoud, m.start()), "rn voor m", f"{woord} ({met_m})"))
+
+    uit.sort(key=lambda x: (x[0], SOORTEN.index(x[1])))
+    return uit
+
+
+def schrijf_nalezen(map_, inhoud):
+    """Alle verdachte plekken met regelnummer naar uit/nalezen.txt."""
+    pad = map_ / "uit" / "nalezen.txt"
+    pad.parent.mkdir(parents=True, exist_ok=True)
+    plekken = verdacht(inhoud)
+    regels = [f"{regel}: {soort} — {stuk}" for regel, soort, stuk in plekken]
+    pad.write_text("\n".join(regels) + ("\n" if regels else ""), "utf-8")
+    return pad
 
 
 def fout(melding):
@@ -185,6 +360,13 @@ def tekst(inhoud):
     if koppen:
         meldingen.append(waarschuwing(f"tekst.txt: {len(koppen)} kop(pen) met tekst tussen haken "
                                       f"(van de digitaliseerder?), bijv. „{koppen[0][:60]}”"))
+    plekken = verdacht(inhoud)
+    for soort in SOORTEN:
+        gevonden = [p for p in plekken if p[1] == soort]
+        if gevonden:
+            regel, _, stuk = gevonden[0]
+            meldingen.append(waarschuwing(f"tekst.txt: {len(gevonden)} × {soort}, "
+                                          f"bijv. regel {regel}: „{stuk}”"))
     return meldingen
 
 
@@ -210,10 +392,16 @@ def controleer(map_):
 
 
 def main(argv):
-    if len(argv) != 2:
+    opties = argv[1:]
+    rapport = "--rapport" in opties
+    overige = [a for a in opties if a != "--rapport"]
+    if len(overige) != 1:
         sys.exit(__doc__)
-    map_ = Path(argv[1]).resolve()
+    map_ = Path(overige[0]).resolve()
     meldingen = controleer(map_)
+    if rapport and (map_ / "tekst.txt").exists():
+        pad = schrijf_nalezen(map_, (map_ / "tekst.txt").read_text("utf-8"))
+        print(f"Alle plekken staan in {pad}.")
     for teken, melding in meldingen:
         print(f"{teken} {melding}")
     fouten = sum(teken == "✗" for teken, _ in meldingen)
