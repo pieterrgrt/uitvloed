@@ -152,10 +152,17 @@ class DbnlKoppen(unittest.TestCase):
         self.assertEqual(tekst, (
             "# Historie van mejuffrouw _Sara Burgerhart_. [Eerste deel]\n\n"
             "# Eerste brief. De Heer Abraham Blankaart aan Mejuffrouw Sara Burgerhart.\n\n"
-            "Parys. Lieve jonge juffrouw!\n\n"
+            "Parys.\n\n"
+            "Lieve jonge juffrouw!\n\n"
             "Nu ja, dat is waar.\n\n"
             "# Tweede brief. Mejuffrouw Aletta de Brunier aan Mejuffrouw Sara Burgerhart.\n\n"
             "Mejuffrouw!\n"))
+
+    def test_plaats_en_aanhef_worden_aparte_alineas(self):
+        _, tekst = uit_dbnl(_tei(
+            '<div type="chapter"><head rend="h3">Eerste brief.</head>'
+            '<head rend="h4">Parys.<lb/> Lieve jonge juffrouw!</head><p>Nu ja.</p></div>'))
+        self.assertEqual(tekst, "# Eerste brief.\n\nParys.\n\nLieve jonge juffrouw!\n\nNu ja.\n")
 
     def test_proloog_in_hoofdstuk_zonder_kop(self):
         _, tekst = uit_dbnl(_tei(

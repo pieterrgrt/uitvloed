@@ -47,7 +47,7 @@ DBNL_WEG = {"note", "pb", "figure", "interpGrp", "interp", "xptr", "ptr", "fw"} 
 INSPRINGEN = "    "
 KORTE_ALINEA = 30  # korter is bij een witregel een ondertekening, datum of aanhef
 ZINSEINDE = re.compile(r"[.!?…][\s'\"’”»)_–—-]*$")  # ook met aanhalingsteken of streepje erachter
-REGELEINDE = "\ue000"  # tijdelijk teken voor <lb/> in een blokcitaat
+REGELEINDE = "\ue000"  # tijdelijk teken voor <lb/> in blokcitaten en niet-koppen
 START = re.compile(r"^\*\*\* ?START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", re.M)
 EINDE = re.compile(r"^\*\*\* ?END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", re.M)
 
@@ -244,7 +244,11 @@ def _blokken(el, uit, kop=None, hoofdstukniveau=None):
                 and eerste_niveau is not None and eerste_niveau < hoofdstukniveau)
             # Na een deelkop kan de eerste brief ook een hoofdstukkop zijn. Andere volgende
             # koppen (plaats en datum, aanhef van een brief) blijven gewone tekst.
-            uit.append(kop + regel if kop and (not kop_gehad or tweede_hoofdstuk) else regel)
+            if kop and (not kop_gehad or tweede_hoofdstuk):
+                uit.append(kop + regel)
+            else:
+                regels = [r.strip() for r in _regel(kind, lb=REGELEINDE).split(REGELEINDE)]
+                uit.extend(r for r in regels if r)
             kop_gehad = True
         elif kind.tag == "lg":
             uit.extend(_strofen(kind.iter("l")))
