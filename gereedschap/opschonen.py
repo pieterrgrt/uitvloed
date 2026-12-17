@@ -75,6 +75,7 @@ def opschonen(ruw, instellingen=None):
     hoofdstuk = re.compile(instellingen.get("hoofdstukpatroon", HOOFDSTUK_STANDAARD))
     onderkop = re.compile(instellingen["onderkoppatroon"]) if instellingen.get("onderkoppatroon") else None
     weg = [re.compile(p) for p in instellingen.get("weg", [])]
+    uit_dbnl = "dbnl" in instellingen
     verslag = Counter()
     heelgemaakt = []
 
@@ -89,6 +90,23 @@ def opschonen(ruw, instellingen=None):
         met_streepje.update(re.findall(r"(?<![\w-])(\w+-\w+)(?![\w-])", r))
         zonder.update(re.findall(r"\w+", r))
 
+    # Hetzelfde voor een zacht afbreekstreepje midden in een regel (uit DBNL).
+    def streepje_blijft(voor, na, keten=False):
+        """Houdt de afbreking het streepje (`voor-na`) of wordt het woord heel?"""
+        return keten or (f"{voor}-{na}".lower() in met_streepje and (voor + na).lower() not in zonder)
+
+    def heel_afbrekingen(regel):
+        """Vervangt elk `voor\u00adna` in een regel door `voor-na` of `voor+na`."""
+        def vervang(m):
+            voor, na = m.group(1), m.group(2)
+            if streepje_blijft(voor, na, bool(re.search(r"\w-\w+-$", regel[:m.end(1)] + "-"))):
+                verslag["streepjes behouden"] += 1
+                return f"{voor}-{na}"
+            heelgemaakt.append(voor + na)
+            verslag["afbrekingen"] += 1
+            return voor + na
+        return re.sub(r"(\w+)\u00ad(\w+)", vervang, regel)
+
     # Kop- en voetregels die op bijna elke pagina terugkomen (de titel, de auteur) staan
     # vaak tussen een witregel en een paginanummer. Ze worden alleen weggehaald als ze
     # in `weg` staan; automatisch raden is te riskant voor een roman met refreinen.
@@ -101,7 +119,7 @@ def opschonen(ruw, instellingen=None):
             verslag["kopregels"] += 1
             schoon.append("")
         else:
-            schoon.append(r)
+            schoon.append(heel_afbrekingen(r) if uit_dbnl else r)
 
     # Regels groeperen tot blokken (gescheiden door één of meer witregels).
     blokken, huidig = [], []
@@ -119,12 +137,11 @@ def opschonen(ruw, instellingen=None):
         if AFBREEKSTREEPJE.search(links):
             if rechts[:1].islower():
                 voor, na = re.search(r"\w+$", links[:-1]).group(), re.match(r"\w*", rechts).group()
-                woord = voor + na
                 keten = re.search(r"\w-\w+-$", links)  # om-den-wille, flauwe-berichten-schryvers
-                if links.endswith("-") and (keten or f"{voor}-{na}".lower() in met_streepje and woord.lower() not in zonder):
+                if links.endswith("-") and streepje_blijft(voor, na, bool(keten)):
                     verslag["streepjes behouden"] += 1
                     return links + rechts
-                heelgemaakt.append(woord)
+                heelgemaakt.append(voor + na)
                 verslag["afbrekingen"] += 1
                 return links[:-1] + rechts
             if links.endswith("-") and rechts[:1].isupper():
@@ -134,7 +151,6 @@ def opschonen(ruw, instellingen=None):
     # Ingesprongen blokken zijn verzen of citaten (zo staan ze in Gutenberg-teksten), tenzij
     # bijna alles inspringt: dan zegt inspringen niets. Uit DBNL springt alleen in wat de bron
     # als vers of citaat aangeeft (ophalen.py); daar klopt het ook als alles inspringt.
-    uit_dbnl = "dbnl" in instellingen
     gevuld = [r for blok in blokken for r in blok]
     inspringen_telt = instellingen.get("citaten", True) and \
         (uit_dbnl or sum(r[:1] in INSPRINGING for r in gevuld) < 0.5 * len(gevuld))

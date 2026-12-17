@@ -76,6 +76,14 @@ def _regel(el, cursief=False, lb=" "):
     Cursief binnen cursief krijgt geen eigen underscores: _a b c_, niet _a _b_ c_."""
     delen = [el.text or ""]
     for kind in el:
+        if kind.tag in ("pb", "lb"):
+            voor, staart = "".join(delen), (kind.tail or "").lstrip()
+            m = re.search(r"(\w)[-¬]\s*\Z", voor)
+            if m and staart[:1].islower():
+                # Een woord dat over een paginawissel of regelafbreking is gesplitst;
+                # het zachte afbreekstreepje heelt opschonen.py later.
+                delen = [voor[:m.start()] + m.group(1) + "\u00ad", staart]
+                continue
         if kind.tag in DBNL_WEG:
             pass
         elif kind.tag == "lb":

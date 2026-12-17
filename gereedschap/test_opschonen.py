@@ -112,6 +112,21 @@ class Opschonen(unittest.TestCase):
     def test_alles_ingesprongen_telt_niet(self):
         self.assertEqual(schoon("  Een zin\n  loopt door.\n"), "Een zin loopt door.\n")
 
+    def test_zacht_afbreekstreepje_uit_dbnl_wordt_heel(self):
+        tekst, verslag, woorden = opschonen("Hij kende zijn ken\u00adnissen.\n",
+                                            {"dbnl": "eman001nage01"})
+        self.assertEqual(tekst, "Hij kende zijn kennissen.\n")
+        self.assertEqual(woorden, ["kennissen"])
+        self.assertEqual(verslag["afbrekingen"], 1)
+
+    def test_zacht_afbreekstreepje_in_samenstelling_behoudt_streepje(self):
+        ruw = "De gouverneur-generaal kwam.\n\nToen zei de gouverneur\u00adgeneraal niets.\n"
+        tekst, verslag, woorden = opschonen(ruw, {"dbnl": "eman001nage01"})
+        self.assertEqual(tekst, "De gouverneur-generaal kwam.\n\n"
+                                "Toen zei de gouverneur-generaal niets.\n")
+        self.assertEqual(verslag["streepjes behouden"], 1)
+        self.assertEqual(woorden, [])
+
     def test_dichtbundel_uit_dbnl_houdt_zijn_regels(self):
         lang = "een versregel die veel langer is dan zestig tekens, zoals in een vrij vers"
         ruw = f"# I\n\n    Een nieuwe lente\n    en een nieuw geluid:\n\n    {lang}\n    en nog een.\n"

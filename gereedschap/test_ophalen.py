@@ -149,6 +149,20 @@ class DbnlKoppen(unittest.TestCase):
         self.assertEqual(tekst, "# Proloog\n\n## I\n\nEen.\n\n# Eerste hoofdstuk\n\n## I\n\nTwee.\n")
 
 
+class DbnlAfbrekingen(unittest.TestCase):
+    def test_afgebroken_woord_over_paginawissel(self):
+        _, tekst = uit_dbnl(_tei('<div><p>mijn ken-\n<pb n="2"/>nissen of</p></div>'))
+        self.assertEqual(tekst, "mijn ken\u00adnissen of\n")
+
+    def test_hoofdletter_blijft_samenstelling(self):
+        _, tekst = uit_dbnl(_tei('<div><p>Noord-\n<pb n="2"/>Holland</p></div>'))
+        self.assertEqual(tekst, "Noord- Holland\n")
+
+    def test_streepje_niet_aan_het_eind_blijft(self):
+        _, tekst = uit_dbnl(_tei('<div><p>zon- en<pb n="2"/> maan</p></div>'))
+        self.assertEqual(tekst, "zon- en maan\n")
+
+
 class DbnlVerzen(unittest.TestCase):
     def test_losse_versregels_zijn_een_blok(self):
         _, tekst = uit_dbnl(_tei(
