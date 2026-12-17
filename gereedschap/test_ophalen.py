@@ -1,8 +1,11 @@
 """Tests voor ophalen.py. Draaien: python3 -m unittest discover gereedschap"""
 
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
-from ophalen import uit_dbnl, uit_gutenberg, zelfde_auteur
+from ophalen import dbnl_xml, uit_dbnl, uit_gutenberg, zelfde_auteur
 
 GUTENBERG = """﻿The Project Gutenberg eBook of Eline Vere\r
 \r
@@ -278,6 +281,33 @@ class DbnlEditeur(unittest.TestCase):
     def test_weglaten_met_een_tikfout_stopt(self):
         with self.assertRaisesRegex(ValueError, "staan niet in de tekst"):
             uit_dbnl(self.XML, weglaten=["Nawoord"])
+
+
+class DbnlXml(unittest.TestCase):
+    def test_eerste_aanroep_downloadt_en_bewaart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            map_ = Path(tmp)
+            with mock.patch("ophalen.download", return_value="<TEI.2/>") as dl:
+                self.assertEqual(dbnl_xml(map_, "https://voorbeeld/dbnl"), "<TEI.2/>")
+                dl.assert_called_once_with("https://voorbeeld/dbnl", wacht=6)
+                self.assertEqual((map_ / "dbnl.xml").read_text("utf-8"), "<TEI.2/>")
+
+    def test_tweede_aanroep_hergebruikt_het_bestand(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            map_ = Path(tmp)
+            (map_ / "dbnl.xml").write_text("<TEI.2/>", "utf-8")
+            with mock.patch("ophalen.download") as dl:
+                self.assertEqual(dbnl_xml(map_, "https://voorbeeld/dbnl"), "<TEI.2/>")
+                dl.assert_not_called()
+
+    def test_opnieuw_downloaden(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            map_ = Path(tmp)
+            (map_ / "dbnl.xml").write_text("<TEI.2/>", "utf-8")
+            with mock.patch("ophalen.download", return_value="<TEI.2>nieuw</TEI.2>") as dl:
+                self.assertEqual(dbnl_xml(map_, "https://voorbeeld/dbnl", True), "<TEI.2>nieuw</TEI.2>")
+                dl.assert_called_once_with("https://voorbeeld/dbnl", wacht=6)
+                self.assertEqual((map_ / "dbnl.xml").read_text("utf-8"), "<TEI.2>nieuw</TEI.2>")
 
 
 if __name__ == "__main__":

@@ -10,6 +10,9 @@
 {%- if noindex %}
 <meta name="robots" content="noindex">
 {%- endif %}
+{%- if jsonld %}
+<script type="application/ld+json">{{ jsonld | safe }}</script>
+{%- endif %}
 <link rel="preload" href="/letters/texgyreheros-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">

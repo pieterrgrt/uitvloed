@@ -218,7 +218,17 @@ def opschonen(ruw, instellingen=None):
         else:
             uit.append(t)
     verslag["alineas"] = sum(1 for s, _ in alineas if s == "tekst")
-    return "\n\n".join(uit) + "\n", verslag, heelgemaakt
+    tekst = "\n\n".join(uit) + "\n"
+    for paar in instellingen.get("vervangen", []):
+        if not (isinstance(paar, list) and len(paar) == 2 and all(isinstance(deel, str) for deel in paar)):
+            raise ValueError("'vervangen' in boek.json: elk item moet [\"oud\", \"nieuw\"] zijn")
+        oud, nieuw = paar
+        aantal = tekst.count(oud)
+        if aantal == 0:
+            raise ValueError(f"deze tekst uit 'vervangen' staat niet in tekst.txt: {oud!r}")
+        tekst = tekst.replace(oud, nieuw)
+        verslag["vervangen"] += aantal
+    return tekst, verslag, heelgemaakt
 
 
 def main(argv):
@@ -232,11 +242,14 @@ def main(argv):
     if (map_ / "tekst.txt").exists() and "--opnieuw" not in argv:
         sys.exit(f"{map_ / 'tekst.txt'} bestaat al en bevat misschien correcties. "
                  "Gebruik --opnieuw om hem te overschrijven.")
-    tekst, verslag, heelgemaakt = opschonen(bron.read_text("utf-8"), lees_instellingen(map_))
+    try:
+        tekst, verslag, heelgemaakt = opschonen(bron.read_text("utf-8"), lees_instellingen(map_))
+    except ValueError as fout:
+        sys.exit(f"{map_}: {fout}.")
     (map_ / "tekst.txt").write_text(tekst, "utf-8")
     print(f"{map_ / 'tekst.txt'} geschreven.")
     for sleutel in ("hoofdstukken", "onderkoppen", "alineas", "paginanummers", "kopregels", "afbrekingen", "streepjes behouden",
-                    "verzen", "citaten", "alineas samengevoegd"):
+                    "verzen", "citaten", "alineas samengevoegd", "vervangen"):
         print(f"  {sleutel:22} {verslag[sleutel]}")
     if heelgemaakt:
         # Controleer deze lijst: "zee-en" hoort bijvoorbeeld niet "zeeen" te worden.

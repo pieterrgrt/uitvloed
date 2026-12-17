@@ -1,6 +1,6 @@
 """Haalt de brontekst van een boek op bij Project Gutenberg of bij DBNL.
 
-Gebruik: python3 gereedschap/ophalen.py boeken/<titel> [--opnieuw]
+Gebruik: python3 gereedschap/ophalen.py boeken/<titel> [--opnieuw] [--vers]
 
 Met `gutenberg` (e-booknummer) in boek.json: downloadt de platte tekst (UTF-8),
 knipt de Gutenberg-kop en -licentie eraf en schrijft bron.txt met de tekst tussen
@@ -15,7 +15,9 @@ met de hoofdstukken eronder. Een kop die DBNL zelf toevoegde, staat tussen [ ] e
 Verzen en blokcitaten springen in, net als een korte cursieve opdracht vóór de eerste kop;
 cursief wordt _zo_. Een witregel in de druk (bij DBNL
 een lege alinea) wordt een scènewissel `***`, behalve rond een ondertekening, datum of
-aanhef in een brief. Altijd één titel per aanroep:
+aanhef in een brief. De XML blijft als `dbnl.xml` in de boekmap staan (niet onder
+versiebeheer) en wordt bij een volgende run gebruikt; `--vers` downloadt opnieuw.
+Altijd één titel per aanroep:
 de KB heeft databankrecht op de collectie als geheel.
 
 Soms staat werk van een editeur (een nawoord uit 1974) gewoon in de hoofdtekst; daar rust
@@ -339,8 +341,19 @@ def download(adres, pogingen=4, wacht=2):
             time.sleep(pauze)
 
 
+def dbnl_xml(map_, adres, opnieuw_downloaden=False):
+    """Geeft de ruwe DBNL-XML uit de boekmap, of downloadt en bewaart hem daar."""
+    pad = map_ / "dbnl.xml"
+    if pad.exists() and not opnieuw_downloaden:
+        print(f"  DBNL-XML uit {pad} (opnieuw downloaden: --vers)")
+        return pad.read_text("utf-8")
+    xml = download(adres, wacht=6)
+    pad.write_text(xml, "utf-8")
+    return xml
+
+
 def main(argv):
-    mappen = [a for a in argv[1:] if a != "--opnieuw"]
+    mappen = [a for a in argv[1:] if a not in ("--opnieuw", "--vers")]
     if len(mappen) != 1:
         sys.exit(__doc__)
     map_ = Path(mappen[0])
@@ -358,7 +371,8 @@ def main(argv):
         velden = ("title", "author", "edition")
         print(f"Ophalen: {adres}")
         try:
-            kop, tekst = uit_dbnl(download(adres, wacht=6), boek.get("weglaten", ()), boek.get("behouden", ()))
+            kop, tekst = uit_dbnl(dbnl_xml(map_, adres, "--vers" in argv),
+                                  boek.get("weglaten", ()), boek.get("behouden", ()))
         except ValueError as fout:
             sys.exit(f"{boek['dbnl']}: {fout}.")
     else:
