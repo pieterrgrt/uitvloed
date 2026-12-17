@@ -159,7 +159,7 @@ def tekst(inhoud):
         if (aantal := inhoud.count(teken)):
             meldingen.append(waarschuwing(f"tekst.txt: {aantal} {naam}"))
     afgebroken = [(a, b) for a, b in re.findall(r"\b(\w+)- ([a-zà-ÿ]\w*)", inhoud)
-                  if b not in ("en", "of", "noch", "tot", "als", "dan")]
+                  if b not in ("en", "of", "noch", "tot", "als", "dan", "à", "a")]
     if afgebroken:
         meldingen.append(waarschuwing(f"tekst.txt: {len(afgebroken)} afgebroken woord(en) midden in een regel, "
                                       f"bijv. „{afgebroken[0][0]}- {afgebroken[0][1]}”"))

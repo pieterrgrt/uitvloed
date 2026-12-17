@@ -87,6 +87,8 @@ class Tekst(unittest.TestCase):
     def test_geen_waarschuwing_voor_weglating_en_plaatsnaam(self):
         self.assertEqual(tekst("zon- en maanlicht\n"), [])
         self.assertEqual(tekst("Noord- Holland\n"), [])
+        self.assertEqual(tekst("een acht- à tienduizend gulden\n"), [])
+        self.assertEqual(tekst("vijf- a zesmaal\n"), [])
 
     def test_kop_met_tekst_tussen_haken(self):
         meldingen = tekst("# Historie. [Eerste deel]\n")
