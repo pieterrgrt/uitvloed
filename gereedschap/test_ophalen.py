@@ -173,6 +173,20 @@ class DbnlKoppen(unittest.TestCase):
         self.assertEqual(tekst, "# Proloog\n\n## I\n\nEen.\n\n# Eerste hoofdstuk\n\n## I\n\nTwee.\n")
 
 
+class DbnlAfbrekingen(unittest.TestCase):
+    def test_afgebroken_woord_over_paginawissel(self):
+        _, tekst = uit_dbnl(_tei('<div><p>mijn ken-\n<pb n="2"/>nissen of</p></div>'))
+        self.assertEqual(tekst, "mijn ken\u00adnissen of\n")
+
+    def test_hoofdletter_blijft_samenstelling(self):
+        _, tekst = uit_dbnl(_tei('<div><p>Noord-\n<pb n="2"/>Holland</p></div>'))
+        self.assertEqual(tekst, "Noord- Holland\n")
+
+    def test_streepje_niet_aan_het_eind_blijft(self):
+        _, tekst = uit_dbnl(_tei('<div><p>zon- en<pb n="2"/> maan</p></div>'))
+        self.assertEqual(tekst, "zon- en maan\n")
+
+
 class DbnlVerzen(unittest.TestCase):
     def test_losse_versregels_zijn_een_blok(self):
         _, tekst = uit_dbnl(_tei(
@@ -187,6 +201,29 @@ class DbnlVerzen(unittest.TestCase):
         _, tekst = uit_dbnl(_tei(
             '<div><q rend="bq">\n  <hi rend="i">Een,</hi><lb/><hi rend="i">twee.</hi>\n</q><p>Drie.</p></div>'))
         self.assertEqual(tekst, "    _Een,_\n    _twee._\n\nDrie.\n")
+
+
+class DbnlOpdracht(unittest.TestCase):
+    def test_korte_cursieve_opdracht_voor_de_eerste_kop_springt_in(self):
+        _, tekst = uit_dbnl(_tei(
+            '<div type="chapter"><p><hi rend="i">Voor D.</hi></p>'
+            '<div type="section"><head rend="h3">Proloog</head><p>Een.</p></div></div>'
+            '<div type="chapter"><head rend="h3">Eerste hoofdstuk</head><p>Twee.</p></div>'))
+        self.assertEqual(tekst, "    _Voor D._\n\n# Proloog\n\nEen.\n\n# Eerste hoofdstuk\n\nTwee.\n")
+
+    def test_lange_cursieve_alinea_voor_de_kop_blijft_gewoon(self):
+        lang = "_" + "a" * 121 + "_"
+        _, tekst = uit_dbnl(_tei(
+            f'<div type="chapter"><p><hi rend="i">{"a" * 121}</hi></p>'
+            '<div type="section"><head rend="h3">Proloog</head><p>Een.</p></div></div>'
+            '<div type="chapter"><head rend="h3">Eerste hoofdstuk</head><p>Twee.</p></div>'))
+        self.assertEqual(tekst, f"{lang}\n\n# Proloog\n\nEen.\n\n# Eerste hoofdstuk\n\nTwee.\n")
+
+    def test_korte_cursieve_alinea_na_de_eerste_kop_blijft_gewoon(self):
+        _, tekst = uit_dbnl(_tei(
+            '<div type="chapter"><head rend="h3">Proloog</head>'
+            '<p><hi rend="i">Voor D.</hi></p><p>Een.</p></div>'))
+        self.assertEqual(tekst, "# Proloog\n\n_Voor D._\n\nEen.\n")
 
 
 class DbnlWitregels(unittest.TestCase):
