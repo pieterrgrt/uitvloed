@@ -158,6 +158,19 @@ def tekst(inhoud):
                         ("­", "zachte afbreekstreepjes"), ("¬", "afbreektekens ¬")):
         if (aantal := inhoud.count(teken)):
             meldingen.append(waarschuwing(f"tekst.txt: {aantal} {naam}"))
+    afgebroken = [(a, b) for a, b in re.findall(r"\b(\w+)- ([a-zà-ÿ]\w*)", inhoud)
+                  if b not in ("en", "of", "noch", "tot", "als", "dan")]
+    if afgebroken:
+        meldingen.append(waarschuwing(f"tekst.txt: {len(afgebroken)} afgebroken woord(en) midden in een regel, "
+                                      f"bijv. „{afgebroken[0][0]}- {afgebroken[0][1]}”"))
+    koppen = []
+    for regel in inhoud.splitlines():
+        if regel.startswith(("# ", "## ")) and any(not re.fullmatch(r"\[\d+\]", h)
+                                                    for h in re.findall(r"\[[^\]]*\]", regel)):
+            koppen.append(regel)
+    if koppen:
+        meldingen.append(waarschuwing(f"tekst.txt: {len(koppen)} kop(pen) met tekst tussen haken "
+                                      f"(van de digitaliseerder?), bijv. „{koppen[0][:60]}”"))
     return meldingen
 
 

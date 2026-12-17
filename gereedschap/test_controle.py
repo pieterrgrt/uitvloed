@@ -79,6 +79,26 @@ class Tekst(unittest.TestCase):
             self.assertEqual(tekens(tekst(regel + "\n")), ["✗"])
         self.assertEqual(tekst("De heer M. D. (een vriend) kwam.\n"), [])
 
+    def test_afgebroken_woord_midden_in_een_regel(self):
+        meldingen = tekst("Ik heb met mijn ken- nissen gepraat.\n")
+        self.assertEqual(tekens(meldingen), ["!"])
+        self.assertIn("ken- nissen", meldingen[0][1])
+
+    def test_geen_waarschuwing_voor_weglating_en_plaatsnaam(self):
+        self.assertEqual(tekst("zon- en maanlicht\n"), [])
+        self.assertEqual(tekst("Noord- Holland\n"), [])
+
+    def test_kop_met_tekst_tussen_haken(self):
+        meldingen = tekst("# Historie. [Eerste deel]\n")
+        self.assertEqual(tekens(meldingen), ["!"])
+        self.assertIn("[Eerste deel]", meldingen[0][1])
+
+    def test_geen_waarschuwing_voor_notenverwijzing_of_alinea(self):
+        self.assertEqual(tekst("# EERSTE HOOFDSTUK[1]\n"), [])
+        self.assertEqual(tekst("Een zin [sic].\n"), [])
+
+
+
 
 if __name__ == "__main__":
     unittest.main()
