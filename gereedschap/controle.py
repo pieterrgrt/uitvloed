@@ -5,7 +5,8 @@ Gebruik: python3 gereedschap/controle.py boeken/<titel>
 Draai eerst gereedschap/bouw.py. Het script kijkt naar:
 - rechten:     is de auteur langer dan 70 jaar dood (`sterfjaar` in boek.json),
                of staat er in `rechtenvrij` waarom het boek gedrukt mag worden;
-- binnenwerk:  elke pagina 105 × 148 mm, paginatal een veelvoud van vier;
+- binnenwerk:  elke pagina 105 × 148 mm, paginatal een veelvoud van vier, en
+               gelijk aan `paginas` in uit/gegevens.json als dat bestaat;
 - omslag:      één pagina, zo groot als achterkant + rug + voorkant met 3 mm afloop,
                en de rug past bij het paginatal van het binnenwerk;
 - lettertypes: alle lettertypes in beide PDF's ingebed;
@@ -20,6 +21,7 @@ Een geslaagde controle vervangt de proefdruk niet.
 """
 
 import datetime
+import json
 import re
 import sys
 from pathlib import Path
@@ -95,6 +97,18 @@ def binnenwerk(pdf):
     else:
         meldingen.append(goed(f"binnenwerk: {paginas} pagina's"))
     return meldingen
+
+
+def paginagegevens(uit, pdf):
+    pad = uit / "gegevens.json"
+    if not pad.exists():
+        return []
+    in_gegevens = json.loads(pad.read_text("utf-8")).get("paginas")
+    paginas = len(pdf.pages)
+    if in_gegevens != paginas:
+        return [waarschuwing(f"uit/gegevens.json: {in_gegevens} pagina's, binnenwerk.pdf heeft er {paginas}; "
+                             f"bouw opnieuw")]
+    return [goed(f"gegevens: {paginas} pagina's, gelijk aan binnenwerk.pdf")]
 
 
 def omslag(pdf, rug):
@@ -184,6 +198,7 @@ def controleer(map_):
             return meldingen + [fout(f"{naam}: {pad} bestaat niet; draai eerst gereedschap/bouw.py")]
     binnen, kaft = (PdfReader(p) for p in pdfs.values())
     meldingen += binnenwerk(binnen)
+    meldingen += paginagegevens(uit, binnen)
     meldingen += omslag(kaft, rugdikte(boek, len(binnen.pages)))
     for naam, pdf in (("binnenwerk", binnen), ("omslag", kaft)):
         if (missend := lettertypes(pdf)):

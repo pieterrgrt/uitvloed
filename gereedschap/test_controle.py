@@ -1,12 +1,15 @@
 """Tests voor controle.py. Draaien: python3 -m unittest discover gereedschap"""
 
 import io
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DictionaryObject, NameObject
 
-from controle import MM, binnenwerk, lettertypes, omslag, rechten, tekst
+from controle import MM, binnenwerk, lettertypes, omslag, paginagegevens, rechten, tekst
 
 
 def pdf(*maten, letter=None):
@@ -50,6 +53,25 @@ class Maten(unittest.TestCase):
         self.assertEqual(tekens(omslag(pdf((2 * 105 + 8 + 6, 154)), 8)), ["✓"])
         self.assertEqual(tekens(omslag(pdf((2 * 105 + 8 + 6, 154)), 10)), ["✗"])
         self.assertEqual(tekens(omslag(pdf((216, 154), (216, 154)), 0)), ["✗"])
+
+
+class Paginagegevens(unittest.TestCase):
+    def test_afwijkend_paginatal_in_gegevens_json(self):
+        with tempfile.TemporaryDirectory() as map_:
+            map_ = Path(map_)
+            (map_ / "gegevens.json").write_text(json.dumps({"paginas": 268}), "utf-8")
+            schrijver = PdfWriter()
+            schrijver.add_blank_page(width=297.6, height=419.5)
+            route = map_ / "binnenwerk.pdf"
+            with route.open("wb") as bestand:
+                schrijver.write(bestand)
+            meldingen = paginagegevens(map_, PdfReader(route))
+            self.assertEqual(tekens(meldingen), ["!"])
+            self.assertIn("uit/gegevens.json: 268 pagina's, binnenwerk.pdf heeft er 1", meldingen[0][1])
+
+    def test_zonder_gegevens_json_geen_melding(self):
+        with tempfile.TemporaryDirectory() as map_:
+            self.assertEqual(paginagegevens(Path(map_), pdf((105, 148))), [])
 
 
 class Lettertypes(unittest.TestCase):
