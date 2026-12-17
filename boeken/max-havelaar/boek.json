@@ -7,8 +7,123 @@
   "sterfjaar": 1887,
   "oorspronkelijk": "Eerste druk: Amsterdam, 1860. Tekst naar de vijfde, door de auteur herziene druk, 1881.",
   "hoofdstukpatroon": "^[A-Z]+ HOOFDSTUK(\\[\\d+\\])?$|^AANTEEKENINGEN EN OPHELDERINGEN$",
+  "vervangen": [
+    [
+      "> AAN DE\n\n> DIEP VEREERDE NAGEDACHTENIS\n\n> VAN\n\n> EVERDINE HUBERTE BARONESSE VAN WYNBERGEN\n\n> TROUWE GADE\n\n> HELDHAFTIGE LIEFDEVOLLE MOEDER\n\n> EDELE VROUW",
+      "> Aan de\n> diep vereerde nagedachtenis\n> van\n> Everdine Huberte baronesse van Wynbergen\n> der\n> trouwe gade\n> der\n> heldhaftige liefdevolle moeder\n> der\n> edele vrouw"
+    ],
+    [
+      "die Hollowaypillen verkoopen",
+      "die Holloway-pillen verkoopen"
+    ],
+    [
+      "den onschuldigverklaarde, maar",
+      "den onschuldig-verklaarde, maar"
+    ],
+    [
+      "menschlievendluidende bepalingen",
+      "menschlievend-luidende bepalingen"
+    ],
+    [
+      "bladz. 131, byv. (zie de alinea die begint met: “Maar weet ge dan niet”, M.D.)—hoe gaarne ook",
+      "bladz. 131, byv.—hoe gaarne ook"
+    ],
+    [
+      "komptabiliteitskwestie, agrarische",
+      "komptabiliteits-kwestie, agrarische"
+    ],
+    [
+      "op blz. 281, (alinea die begint met: “zie hoe de badjing”, M.D.) oorspronkelyk",
+      "op blz. 281, oorspronkelyk"
+    ],
+    [
+      "pak. (blz. 33) (zie de alinea die begint met: “Over een konstitutie ...”, M.D.)",
+      "pak. (blz. 33)"
+    ],
+    [
+      "heb op blz. 63 (twee alinea’s ervoor, M.D.) een noot te",
+      "heb op blz. 63 een noot te"
+    ],
+    [
+      "sprak op blz. 350 (zie alinea die begint met: “Maar jammer is ’t!”, M.D.), gerechtvaardigd",
+      "sprak op blz. 350, gerechtvaardigd"
+    ],
+    [
+      "byv. blz. 288)(zie alinea met: “Ik heb ’t slot der geschiedenis van _Saïdjah_ ...”, M.D.) my aan die",
+      "byv. blz. 288) my aan die"
+    ],
+    [
+      "volgens blz. 203 (zie alinea: “Maar ik weet meer dan dat alles ...”, M.D.) in de daar beschreven",
+      "volgens blz. 203 in de daar beschreven"
+    ],
+    [
+      "op blz. 344. (alinea met: “Zoo volgde na elk versleten experiment.”, M.D.) Wat—onder veel",
+      "op blz. 344. Wat—onder veel"
+    ],
+    [
+      "op blz. 212 (Zie de alinea die begint met: “Het komt my echter voor” M.D.) voldoende blykt",
+      "op blz. 212 voldoende blykt"
+    ],
+    [
+      "noot op blz. 357 (Noot 11, M.D.). Z’n orthodoxe",
+      "noot op blz. 357. Z’n orthodoxe"
+    ],
+    [
+      "byv. blz. 121. (Zie alinea die begint met: “De Adhipatti bezag het hoofd”, M.D.)",
+      "byv. blz. 121."
+    ],
+    [
+      "laatste, blz.[xxx] ",
+      "laatste, blz. "
+    ],
+    [
+      "laatste, blz. (zie alinea met: “Het gering aantal lieden ...”, M.D.). Het doet me",
+      "laatste, blz. 212. Het doet me"
+    ],
+    [
+      "Tamerlan (blz. 212) (Zie alinea die begint met: “Het gering getal lieden nu”, M.D.) schynt het",
+      "Tamerlan (blz. 212) schynt het"
+    ],
+    [
+      "87 onderaan. (Zie de alinea die begint met: “—Is de Regent altyd zoo dienstyverig?”, M.D.)",
+      "87 onderaan."
+    ],
+    [
+      "312 en 319) (zie de alinea’s: “De bede om de schuldigen” en “Het was zeer treffend”, M.D.) dat Havelaar",
+      "312 en 319) dat Havelaar"
+    ],
+    [
+      "Zie blz. 319. (Zie de alinea die begint met: “En toen verhaalde Verbrugge”, M.D.)",
+      "Zie blz. 319."
+    ],
+    [
+      " 326 opgaf, (zie de alinea die begint met “—G...........”, M.D.) om die aanstelling",
+      " 326 opgaf, om die aanstelling"
+    ],
+    [
+      "nabygelegen provincie. (Zie de alinea die begint met: “Op-eenmaal verspreidde zich”, M.D.)",
+      "nabygelegen provincie."
+    ],
+    [
+      " 345 en 346. (Zie de alinea die begint met: “Toch zal de katastroof” tot en met de alinea die eindigt met: “een bedorven Nederlandsch Bestuur”, M.D.) Ook de Noot",
+      " 345 en 346. Ook de Noot"
+    ],
+    [
+      "op blz. 388. (Noot 141, M.D.) Moeten dan volstrekt",
+      "op blz. 388. Moeten dan volstrekt"
+    ]
+  ],
   "achterflap": [
     "Batavus Droogstoppel, makelaar in koffie aan de Lauriergracht nummer 37, krijgt van een oude schoolkameraad een pak papieren. Hij wil er een nuttig boek over de koffiehandel van maken. Maar de papieren vertellen het verhaal van Max Havelaar, assistent-resident van Lebak op Java, die het opneemt voor de Javaan tegen de uitbuiting door inlandse hoofden en het Nederlandse bestuur.",
     "Multatuli schreef het boek in 1859 in een Brusselse herberg, woedend en geestig tegelijk. Het veranderde hoe Nederland naar zijn kolonie keek, en het leest nog net zo fel als toen."
+  ],
+  "schrap": [
+    "MAX HAVELAAR",
+    "OF DE",
+    "KOFFIVEILINGEN",
+    "DER",
+    "NEDERLANDSCHE HANDELMAATSCHAPPY",
+    "DOOR",
+    "MULTATULI"
   ]
 }
