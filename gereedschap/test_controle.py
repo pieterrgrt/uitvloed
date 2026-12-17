@@ -88,6 +88,15 @@ class Tekst(unittest.TestCase):
         self.assertEqual(tekst("zon- en maanlicht\n"), [])
         self.assertEqual(tekst("Noord- Holland\n"), [])
 
+    def test_kop_met_tekst_tussen_haken(self):
+        meldingen = tekst("# Historie. [Eerste deel]\n")
+        self.assertEqual(tekens(meldingen), ["!"])
+        self.assertIn("[Eerste deel]", meldingen[0][1])
+
+    def test_geen_waarschuwing_voor_notenverwijzing_of_alinea(self):
+        self.assertEqual(tekst("# EERSTE HOOFDSTUK[1]\n"), [])
+        self.assertEqual(tekst("Een zin [sic].\n"), [])
+
 
 
 

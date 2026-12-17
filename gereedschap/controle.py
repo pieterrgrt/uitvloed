@@ -163,6 +163,14 @@ def tekst(inhoud):
     if afgebroken:
         meldingen.append(waarschuwing(f"tekst.txt: {len(afgebroken)} afgebroken woord(en) midden in een regel, "
                                       f"bijv. „{afgebroken[0][0]}- {afgebroken[0][1]}”"))
+    koppen = []
+    for regel in inhoud.splitlines():
+        if regel.startswith(("# ", "## ")) and any(not re.fullmatch(r"\[\d+\]", h)
+                                                    for h in re.findall(r"\[[^\]]*\]", regel)):
+            koppen.append(regel)
+    if koppen:
+        meldingen.append(waarschuwing(f"tekst.txt: {len(koppen)} kop(pen) met tekst tussen haken "
+                                      f"(van de digitaliseerder?), bijv. „{koppen[0][:60]}”"))
     return meldingen
 
 
