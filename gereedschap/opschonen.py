@@ -17,7 +17,8 @@ Wat het doet:
 - een dubbel streepje (--, zo schrijven Gutenberg-teksten een gedachtestreep) wordt —,
   net als een los streepje tussen spaties (zo schrijft DBNL het);
 - ingesprongen blokken worden citaten (`> `); zijn alle regels kort, dan is het een vers
-  en blijven de regels onder elkaar staan;
+  en blijven de regels onder elkaar staan (uit DBNL blijven ze dat altijd, want daar
+  geeft de bron zelf aan wat een vers is, ook in een dichtbundel);
 - hoofdstukkoppen krijgen een `# ` ervoor (een regel die al met `# ` of `## ` begint,
   zoals uit DBNL, blijft een kop), onderkoppen (`onderkoppatroon`) een `## `,
   scènewissels worden `***`.
@@ -131,10 +132,12 @@ def opschonen(ruw, instellingen=None):
         return links + " " + rechts
 
     # Ingesprongen blokken zijn verzen of citaten (zo staan ze in Gutenberg-teksten), tenzij
-    # bijna alles inspringt: dan zegt inspringen niets.
+    # bijna alles inspringt: dan zegt inspringen niets. Uit DBNL springt alleen in wat de bron
+    # als vers of citaat aangeeft (ophalen.py); daar klopt het ook als alles inspringt.
+    uit_dbnl = "dbnl" in instellingen
     gevuld = [r for blok in blokken for r in blok]
     inspringen_telt = instellingen.get("citaten", True) and \
-        sum(r[:1] in INSPRINGING for r in gevuld) < 0.5 * len(gevuld)
+        (uit_dbnl or sum(r[:1] in INSPRINGING for r in gevuld) < 0.5 * len(gevuld))
 
     def opmaak(zin):
         zin = re.sub(r"[ \t\xa0]+", " ", zin)
@@ -163,7 +166,7 @@ def opschonen(ruw, instellingen=None):
         if len(blok) == 1 and SCENEWISSEL.match(blok[0]):
             alineas.append(("wissel", "***"))
             continue
-        if ingesprongen and len(blok) > 1 and max(map(len, blok)) <= VERSREGEL:
+        if ingesprongen and len(blok) > 1 and (uit_dbnl or max(map(len, blok)) <= VERSREGEL):
             # Een vers: de regels blijven onder elkaar staan.
             alineas.append(("citaat", "\n".join("> " + opmaak(r) for r in blok)))
             verslag["verzen"] += 1

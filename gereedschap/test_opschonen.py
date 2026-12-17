@@ -112,6 +112,12 @@ class Opschonen(unittest.TestCase):
     def test_alles_ingesprongen_telt_niet(self):
         self.assertEqual(schoon("  Een zin\n  loopt door.\n"), "Een zin loopt door.\n")
 
+    def test_dichtbundel_uit_dbnl_houdt_zijn_regels(self):
+        lang = "een versregel die veel langer is dan zestig tekens, zoals in een vrij vers"
+        ruw = f"# I\n\n    Een nieuwe lente\n    en een nieuw geluid:\n\n    {lang}\n    en nog een.\n"
+        self.assertEqual(schoon(ruw, dbnl="gort004mei_01"),
+                         f"# I\n\n> Een nieuwe lente\n> en een nieuw geluid:\n\n> {lang}\n> en nog een.\n")
+
     def test_windows_regeleinden_en_formfeed(self):
         self.assertEqual(schoon("Een\r\nzin.\f2\fNieuw.\r\n"), "Een zin.\n\nNieuw.\n")
 
