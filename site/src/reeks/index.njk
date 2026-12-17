@@ -24,14 +24,3 @@ permalink: /reeks/
 {%- endfor %}
   </div>
 </div>
-<script>
-  document.querySelectorAll('[data-filter]').forEach(function (knop) {
-    knop.addEventListener('click', function () {
-      var f = knop.dataset.filter;
-      document.querySelectorAll('[data-filter]').forEach(function (k) { k.setAttribute('aria-pressed', String(k === knop)); });
-      document.querySelectorAll('#catalogus .uv-item').forEach(function (el) {
-        el.hidden = f !== 'alles' && el.dataset.status !== f && !(f === 'verschenen' && el.dataset.status === 'uitverkocht');
-      });
-    });
-  });
-</script>

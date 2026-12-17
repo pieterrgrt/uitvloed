@@ -87,6 +87,17 @@
     });
   });
 
+  // Filter op de reekspagina.
+  $$('[data-filter]').forEach(function (knop) {
+    knop.addEventListener('click', function () {
+      var f = knop.dataset.filter;
+      $$('[data-filter]').forEach(function (k) { k.setAttribute('aria-pressed', String(k === knop)); });
+      $$('#catalogus .uv-item').forEach(function (el) {
+        el.hidden = f !== 'alles' && el.dataset.status !== f && !(f === 'verschenen' && el.dataset.status === 'uitverkocht');
+      });
+    });
+  });
+
   // Accountpagina.
   var account = $('.uv-account');
   if (!account) return;
@@ -152,7 +163,7 @@
       if (accountLink) accountLink.textContent = 'Aanmelden';
       toon('uit');
       melding('inloggen', 'Je bent uitgelogd.');
-    });
+    }).catch(function (e) { melding('inloggen', e.message, true); });
   });
 
   // Woordmerk in de voettekst vloeit uit en wordt scherp zodra het in beeld komt.
