@@ -140,6 +140,30 @@ class DbnlKoppen(unittest.TestCase):
             '<div type="chapter"><head>Brief 2</head><head>[Vervolg.]</head><p>Een.</p></div>'))
         self.assertEqual(tekst, "# Brief 2\n\n[Vervolg.]\n\nEen.\n")
 
+    def test_deelkop_en_eerste_brief_zijn_hoofdstukken(self):
+        _, tekst = uit_dbnl(_tei(
+            '<div type="chapter"><head rend="h2">Historie van mejuffrouw '
+            '<hi rend="i">Sara Burgerhart</hi>.<lb/> [Eerste deel]</head>'
+            '<head rend="h3">Eerste brief.<lb/> De Heer Abraham Blankaart aan '
+            'Mejuffrouw Sara Burgerhart.</head>'
+            '<head rend="h4">Parys.<lb/> Lieve jonge juffrouw!</head><p>Nu ja, dat is waar.</p></div>'
+            '<div type="chapter"><head rend="h3">Tweede brief.<lb/> Mejuffrouw Aletta de Brunier aan '
+            'Mejuffrouw Sara Burgerhart.</head><head rend="h4">Mejuffrouw!</head></div>'))
+        self.assertEqual(tekst, (
+            "# Historie van mejuffrouw _Sara Burgerhart_. [Eerste deel]\n\n"
+            "# Eerste brief. De Heer Abraham Blankaart aan Mejuffrouw Sara Burgerhart.\n\n"
+            "Parys.\n\n"
+            "Lieve jonge juffrouw!\n\n"
+            "Nu ja, dat is waar.\n\n"
+            "# Tweede brief. Mejuffrouw Aletta de Brunier aan Mejuffrouw Sara Burgerhart.\n\n"
+            "Mejuffrouw!\n"))
+
+    def test_plaats_en_aanhef_worden_aparte_alineas(self):
+        _, tekst = uit_dbnl(_tei(
+            '<div type="chapter"><head rend="h3">Eerste brief.</head>'
+            '<head rend="h4">Parys.<lb/> Lieve jonge juffrouw!</head><p>Nu ja.</p></div>'))
+        self.assertEqual(tekst, "# Eerste brief.\n\nParys.\n\nLieve jonge juffrouw!\n\nNu ja.\n")
+
     def test_proloog_in_hoofdstuk_zonder_kop(self):
         _, tekst = uit_dbnl(_tei(
             '<div type="chapter"><div type="section"><head rend="h3">Proloog</head></div>'
