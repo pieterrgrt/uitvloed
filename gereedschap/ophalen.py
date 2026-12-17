@@ -17,6 +17,10 @@ een lege alinea) wordt een scènewissel `***`, behalve rond een ondertekening, d
 aanhef in een brief. Altijd één titel per aanroep:
 de KB heeft databankrecht op de collectie als geheel.
 
+Soms staat werk van een editeur (een nawoord uit 1974) gewoon in de hoofdtekst; daar rust
+nog auteursrecht op. Lijkt een kop daarop, dan stopt het script tot boek.json zegt wat
+ermee moet: `weglaten` of `behouden`, elk een lijst met de letterlijke koppen.
+
 In beide gevallen komt er ook herkomst.json bij: waar en wanneer de tekst vandaan kwam.
 Het script stopt als de auteur volgens de bron niet overeenkomt met boek.json,
 zodat een verkeerd nummer niet ongemerkt een ander boek oplevert.
@@ -86,6 +90,43 @@ def _regel(el, cursief=False, lb=" "):
             delen.append(_regel(kind, cursief, lb))
         delen.append(kind.tail or "")
     return re.sub(r"\s+", " ", "".join(delen))
+
+
+# Koppen waaronder vaak een editeur aan het woord is; het kan ook de auteur zelf zijn.
+EDITEUR = re.compile(r"\W*(?:inleiding|voorwoord|woord vooraf|ten geleide|nawoord|verantwoording|"
+                     r"aantee?kening(?:en)?|commentaar|toelichting|bibliografie|literatuuropgave)\b", re.I)
+
+
+def _kop(div):
+    """De eerste kop van een div als kale tekst, zonder cursief."""
+    kop = div.find("head")
+    return _regel(kop).replace("_", "").strip() if kop is not None else ""
+
+
+def zonder_editeur(tekst, weglaten=(), behouden=()):
+    """Haalt de divs met een kop uit `weglaten` uit de tekst.
+
+    Geeft (verdacht, niet_gevonden): koppen die op werk van een editeur lijken en waarover
+    boek.json niets zegt, en koppen uit `weglaten` die niet in de tekst staan. Een keuze
+    geldt voor het hele onderdeel, dus ook voor de koppen eronder."""
+    gevonden, verdacht = set(), []
+
+    def loop(el):
+        for kind in list(el):
+            if kind.tag in ("front", "back"):
+                continue  # vervalt toch al
+            kop = _kop(kind) if kind.tag == "div" else ""
+            if kop and kop in weglaten:
+                gevonden.add(kop)
+                el.remove(kind)
+                continue
+            if EDITEUR.match(kop) and kop not in behouden:
+                verdacht.append(kop)
+            elif not kop or kop not in behouden:
+                loop(kind)
+
+    loop(tekst)
+    return verdacht, [k for k in weglaten if k not in gevonden]
 
 
 DEEL = {"part", "book", "volume"}  # boven het hoofdstuk
@@ -210,8 +251,10 @@ def _blokken(el, uit, kop=None):
     uit.extend(_strofen(losse_regels))
 
 
-def uit_dbnl(xml):
-    """Geeft (kop, tekst): titel, auteur en gebruikt exemplaar uit de TEI-kop, en de tekst van de auteur."""
+def uit_dbnl(xml, weglaten=(), behouden=()):
+    """Geeft (kop, tekst): titel, auteur en gebruikt exemplaar uit de TEI-kop, en de tekst van de auteur.
+
+    Stopt met een ValueError als er werk van een editeur in de tekst lijkt te staan."""
     # Geen DTD inlezen: alleen de elementen zelf tellen.
     xml = re.sub(r"<!DOCTYPE[^>]*>", "", xml, count=1)
     wortel = ET.fromstring(xml.encode("utf-8"))
@@ -225,6 +268,12 @@ def uit_dbnl(xml):
     tekst = wortel.find("text")
     if tekst is None:
         raise ValueError("geen <text> in de DBNL-XML")
+    verdacht, niet_gevonden = zonder_editeur(tekst, weglaten, behouden)
+    if niet_gevonden:
+        raise ValueError(f"deze koppen uit 'weglaten' staan niet in de tekst: {niet_gevonden}")
+    if verdacht:
+        raise ValueError(f"misschien werk van een editeur: {verdacht}. Zet elke kop in boek.json bij "
+                         "'weglaten' (niet van de auteur) of 'behouden' (wel van de auteur)")
     blokken = []
     for deel in tekst.iter("body"):
         _markeer_hoofdkoppen(deel)
@@ -278,7 +327,10 @@ def main(argv):
         bron, sleutel = "DBNL", {"dbnl": boek["dbnl"]}
         velden = ("title", "author", "edition")
         print(f"Ophalen: {adres}")
-        kop, tekst = uit_dbnl(download(adres, wacht=6))
+        try:
+            kop, tekst = uit_dbnl(download(adres, wacht=6), boek.get("weglaten", ()), boek.get("behouden", ()))
+        except ValueError as fout:
+            sys.exit(f"{boek['dbnl']}: {fout}.")
     else:
         adres = ADRES.format(nr=boek["gutenberg"])
         bron, sleutel = f"Gutenberg #{boek['gutenberg']}", {"gutenberg": boek["gutenberg"]}
