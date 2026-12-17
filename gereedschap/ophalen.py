@@ -12,7 +12,8 @@ verantwoording van DBNL, voorwerk en nawerk van een editeur (front, back), noten
 paginanummers en afbeeldingen gaan eraf. Hoofdstukkoppen krijgen al `# ` (`## ` voor
 een onderdeel binnen een hoofdstuk); bij een titel met delen krijgt ook het deel `# `,
 met de hoofdstukken eronder. Een kop die DBNL zelf toevoegde, staat tussen [ ] en vervalt.
-Verzen en blokcitaten springen in, cursief wordt _zo_. Een witregel in de druk (bij DBNL
+Verzen en blokcitaten springen in, net als een korte cursieve opdracht vóór de eerste kop;
+cursief wordt _zo_. Een witregel in de druk (bij DBNL
 een lege alinea) wordt een scènewissel `***`, behalve rond een ondertekening, datum of
 aanhef in een brief. Altijd één titel per aanroep:
 de KB heeft databankrecht op de collectie als geheel.
@@ -46,6 +47,7 @@ DBNL_ADRES = "https://www.dbnl.org/nieuws/xml.php?id={id}"
 DBNL_WEG = {"note", "pb", "figure", "interpGrp", "interp", "xptr", "ptr", "fw"}  # niet van de auteur
 INSPRINGEN = "    "
 KORTE_ALINEA = 30  # korter is bij een witregel een ondertekening, datum of aanhef
+KORTE_OPDRACHT = 120  # langer is vóór de eerste kop een gewone alinea, zoals een voorrede
 ZINSEINDE = re.compile(r"[.!?…][\s'\"’”»)_–—-]*$")  # ook met aanhalingsteken of streepje erachter
 REGELEINDE = "\ue000"  # tijdelijk teken voor <lb/> in een blokcitaat
 START = re.compile(r"^\*\*\* ?START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", re.M)
@@ -253,7 +255,12 @@ def _blokken(el, uit, kop=None):
             if kind in wissels:
                 uit.append("***")
             elif (r := _regel(kind).strip()):
-                uit.append(r)
+                if (kind.tag == "p" and len(r) < KORTE_OPDRACHT
+                        and r.startswith("_") and r.endswith("_") and r.count("_") == 2
+                        and not any(b.startswith("#") for b in uit)):
+                    uit.append(INSPRINGEN + r)  # korte cursieve opdracht vóór de eerste kop
+                else:
+                    uit.append(r)
         else:
             _blokken(kind, uit, kop)
     uit.extend(_strofen(losse_regels))
