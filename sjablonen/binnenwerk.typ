@@ -20,7 +20,10 @@
   margin: (inside: 15mm, outside: 12mm, top: 15mm, bottom: 17mm),
   binding: left,
 )
-#set text(font: serif, size: 9.5pt, fill: black, lang: "nl", hyphenate: true, number-type: "old-style")
+// Hogere afbrekingskosten: minder woordafbrekingen, en daarmee minder afbrekingen
+// over een paginawissel. Runt, widow en orphan blijven op de standaardkosten.
+#set text(font: serif, size: 9.5pt, fill: black, lang: "nl", hyphenate: true, number-type: "old-style",
+  costs: (hyphenation: 1000%, runt: 100%, widow: 100%, orphan: 100%))
 #set par(justify: true, leading: 0.6em, spacing: 0.6em, first-line-indent: 1.1em)
 
 #let klein(body) = text(size: 7.5pt, tracking: 0.08em, body)
