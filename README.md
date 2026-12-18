@@ -21,6 +21,7 @@ Wat waar staat:
 | `site/reeks.json` | instellingen van de reeks: het uitgelichte boek op de homepage, het doel (500) en de thema's |
 | `site/src/` | sjablonen: `_includes/basis.njk` (kop en voet), `_includes/bouwstenen.njk` (kaft, vraagmeter, catalogusitem), `index.njk`, `reeks/index.njk` (catalogus), `reeks/boek.njk` (boekpagina) |
 | `site/statisch/` | vaste bestanden (stylesheet, script), komen ongewijzigd in de site |
+| `site/og.mjs` | maakt bij de build de omslagbeelden van 1200×630 voor de og-tags (`_site/og/`) |
 
 **Een boek toevoegen:** kopieer een bestand in `site/boeken/`, geef het het volgende nummer en pas de velden aan. De bestandsnaam is vrij, maar houd `<nr>-<titel>.json` aan zodat de map op volgorde staat. Het adres van de boekpagina volgt uit nummer en titel.
 
