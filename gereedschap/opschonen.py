@@ -24,7 +24,9 @@ Wat het doet:
   geeft de bron zelf aan wat een vers is, ook in een dichtbundel);
 - hoofdstukkoppen krijgen een `# ` ervoor (een regel die al met `# ` of `## ` begint,
   zoals uit DBNL, blijft een kop), onderkoppen (`onderkoppatroon`) een `## `,
-  scènewissels worden `***`.
+  scènewissels worden `***`;
+- een replica (`@Naam: tekst`) en een losse regieaanwijzing (`( … )`) blijven eigen
+  alinea's en worden niet met de vorige alinea samengevoegd.
 
 Cursief als _woord_ (zoals in Gutenberg-teksten) blijft staan: het sjabloon zet het cursief.
 
@@ -126,9 +128,20 @@ def opschonen(ruw, instellingen=None):
             schoon.append(heel_afbrekingen(r) if uit_dbnl else r)
 
     # Regels groeperen tot blokken (gescheiden door één of meer witregels).
+    # Een regel die met @ begint is een eigen replica; die wordt niet bij de vorige
+    # alinea geplakt. Een losse regieaanwijzing midden in toneel krijgt ook een eigen blok.
     blokken, huidig = [], []
     for r in schoon:
         if r.strip():
+            kaal = r.lstrip()
+            vorige_start = huidig[0].lstrip() if huidig else ""
+            vorige_richting = vorige_start.startswith("(") and vorige_start.rstrip().endswith(")")
+            nieuwe_richting = kaal.startswith("(") and kaal.rstrip().endswith(")")
+            if huidig and (kaal.startswith("@") or
+                           (vorige_start.startswith(("@", "(")) and nieuwe_richting) or
+                           vorige_richting):
+                blokken.append(huidig)
+                huidig = []
             huidig.append(r)
         elif huidig:
             blokken.append(huidig)
@@ -186,10 +199,19 @@ def opschonen(ruw, instellingen=None):
             zin = krul(zin)
         return zin
 
-    alineas = []  # lijst van (soort, tekst): soort is "kop", "onderkop", "wissel", "citaat" of "tekst"
+    alineas = []  # lijst van (soort, tekst): soort is "kop", "onderkop", "wissel", "citaat",
+                  # "replica", "regie" of "tekst"
     for blok in blokken:
         ingesprongen = inspringen_telt and all(r[:1] in INSPRINGING for r in blok)
         blok = [r.strip() for r in blok]
+        if blok[0].startswith("@") or (not ingesprongen and blok[0].startswith("(")
+                                       and blok[-1].endswith(")")):
+            # Replica of losse regieaanwijzing: eigen alinea, niet samenvoegen met de vorige.
+            zin = blok[0]
+            for r in blok[1:]:
+                zin = plak(zin, r)
+            alineas.append(("replica" if blok[0].startswith("@") else "regie", opmaak(zin)))
+            continue
         kader = zonder_kader(blok)
         if kader is not None:
             blok = kader

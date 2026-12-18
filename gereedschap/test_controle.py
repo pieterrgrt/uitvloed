@@ -122,6 +122,19 @@ class Tekst(unittest.TestCase):
         self.assertEqual(tekst("# EERSTE HOOFDSTUK[1]\n"), [])
         self.assertEqual(tekst("Een zin [sic].\n"), [])
 
+    def test_replica_en_regieaanwijzing_geven_geen_spatie_of_aanhaling(self):
+        inhoud = ("@Kniertje : Jan, ‘k heb je gezien.\n\n"
+                  "(Kniertje komt binnen ; Jan staat bij het raam.)\n\n"
+                  "@Jan: ‘Hij komt.\n")
+        self.assertEqual(tekst(inhoud), [])
+
+    def test_replica_zonder_naam_is_een_waarschuwing(self):
+        for regel in ("@Kniertje Jan, kom hier.\n", "@Kniertje:\n"):
+            with self.subTest(regel=regel):
+                meldingen = tekst(regel)
+                self.assertEqual(tekens(meldingen), ["!"])
+                self.assertIn("replica zonder naam", meldingen[0][1])
+
 
 def soorten(inhoud):
     return [soort for _, soort, _ in verdacht(inhoud)]
