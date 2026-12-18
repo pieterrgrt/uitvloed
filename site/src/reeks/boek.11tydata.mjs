@@ -3,6 +3,7 @@ export default {
   eleventyComputed: {
     titel: ({ b }) => `${b.titel} — uitvloed`,
     beschrijving: ({ b }) => `${b.titel} door ${b.auteur} (${b.jaar}), № ${String(b.nummer).padStart(2, '0')} in de reeks van uitvloed. ${b.kort}`,
+    ogbeeld: ({ b, site }) => `${site.url}/og/${b.nummer}.png`,
     // JSON-LD in de head; `<` ontsnappen zodat de inhoud niet uit het scriptblok kan breken
     jsonld: ({ b, site }) => JSON.stringify({
       '@context': 'https://schema.org',

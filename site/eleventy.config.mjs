@@ -1,4 +1,5 @@
 // Eleventy bouwt de site van uitvloed uit src/ naar _site/. Boeken staan in boeken/, één bestand per titel.
+import { bouwOg } from './og.mjs';
 export default function (config) {
   config.addPassthroughCopy({ statisch: '/' });
   config.addWatchTarget('boeken/');
@@ -8,6 +9,11 @@ export default function (config) {
   config.addGlobalData('slogan', 'Nederlandse klassiekers als pocket van € 10, gedrukt zodra 500 lezers een exemplaar hebben gereserveerd.');
   config.addGlobalData('bouwjaar', new Date().getFullYear());
   config.addGlobalData('site', { url: 'https://uitvloed.nl' });
+
+  // Na de build de omslagbeelden voor de og-tags schrijven.
+  config.on('eleventy.after', async ({ dir }) => {
+    await bouwOg(dir.output);
+  });
 
   // № 07
   config.addFilter('nr', (n) => '№ ' + String(n).padStart(2, '0'));
