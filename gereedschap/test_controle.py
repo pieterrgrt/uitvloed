@@ -5,12 +5,13 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
 
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DictionaryObject, NameObject
 
 from controle import (MM, binnenwerk, lettertypes, omslag, paginagegevens, rechten,
-                      schrijf_nalezen, tekst, verdacht)
+                      schrijf_nalezen, tekst, verdacht, zetkwaliteit)
 
 
 def pdf(*maten, letter=None):
@@ -73,6 +74,117 @@ class Paginagegevens(unittest.TestCase):
     def test_zonder_gegevens_json_geen_melding(self):
         with tempfile.TemporaryDirectory() as map_:
             self.assertEqual(paginagegevens(Path(map_), pdf((105, 148))), [])
+
+
+def nep_pdf(*paginas, titel="Titel", auteur="Auteur"):
+    """Nabootsing van een PdfReader met alleen de pagina's die zetkwaliteit leest."""
+    pdf = Mock()
+    pdf.metadata = Mock(title=titel, author=auteur)
+    pdf.pages = []
+    for inhoud in paginas:
+        pagina = Mock()
+        pagina.extract_text.return_value = inhoud
+        pdf.pages.append(pagina)
+    return pdf
+
+
+def blad(regels, kop=None, nummer=None):
+    """Pagina's als tekst: optionele lopende kop, regels en paginanummer onderaan."""
+    return "\n".join(([kop] if kop else []) + list(regels) + ([str(nummer)] if nummer is not None else []))
+
+
+VOL = [
+    "Een lange regel met genoeg tekst om de breedte te vullen.",
+    "De tweede regel is ook net zo lang als de eerste regel.",
+    "De derde regel vult de pagina voor de zetkwaliteit.",
+    "De vierde regel staat er met een punt aan het eind.",
+    "De vijfde regel hoort erbij en is even lang.",
+    "De zesde regel maakt het aantal regels ruim voldoende.",
+    "De zevende regel zorgt dat er geen kale pagina is.",
+    "De achtste regel sluit dit blad af.",
+]
+
+
+def boek(*bladen):
+    voorwerk = ["Eerste pagina", "", "Derde pagina", "Colofon"]
+    return nep_pdf(*(voorwerk + list(bladen) + ["", "uitvloed"]))
+
+
+class Zetkwaliteit(unittest.TestCase):
+    def test_kale_pagina(self):
+        pdf = boek(
+            blad(["Eerste hoofdstuk"], nummer=1),  # hoofdstukpagina telt niet mee
+            blad(["Een korte pagina met zeven regels."] + VOL[:6], kop="Titel", nummer=2),
+            blad(VOL, kop="Auteur", nummer=3),
+        )
+        meldingen = zetkwaliteit(pdf)
+        self.assertEqual(tekens(meldingen), ["!"])
+        self.assertIn("1 kale pagina('s)", meldingen[0][1])
+        self.assertIn("pagina 6", meldingen[0][1])
+        self.assertIn("Een korte pagina met zeven regels.", meldingen[0][1])
+
+    def test_geen_kale_pagina_voor_hoofdstuk_en_slot(self):
+        pdf = boek(
+            blad(["Eerste hoofdstuk", "Eén regel op de hoofdstukpagina."], nummer=1),
+            blad(VOL[:3], kop="Titel", nummer=2),  # laatste pagina van hoofdstuk
+            blad(["Tweede hoofdstuk", "Ook kort."], nummer=3),
+            blad(["Laatste regel van het boek."], kop="Auteur", nummer=4),
+        )
+        self.assertEqual(zetkwaliteit(pdf), [("✓", "binnenwerk: zetkwaliteit in orde")])
+
+    def test_weduwe(self):
+        vorige = VOL.copy()
+        vorige[-1] = "De vorige pagina eindigt midden in een"
+        eerste = ["zin."] + VOL[1:]
+        pdf = boek(
+            blad(vorige, kop="Titel", nummer=1),
+            blad(eerste, kop="Auteur", nummer=2),
+        )
+        meldingen = zetkwaliteit(pdf)
+        self.assertEqual(tekens(meldingen), ["!"])
+        self.assertIn("1 weduwe(s)", meldingen[0][1])
+        self.assertIn("pagina 6", meldingen[0][1])
+        self.assertIn("„zin.”", meldingen[0][1])
+
+    def test_geen_weduwe_na_zinseinde_of_lang_of_ingesprongen(self):
+        vorige = VOL.copy()
+        vorige[-1] = "De vorige pagina eindigt wel met een punt."
+        for eerste in (["zin."] + VOL[1:],
+                       ["Een lange eerste regel die net zo breed is als de langste regel op de pagina.", *VOL[1:]],
+                       ["        versregel."] + VOL[1:]):
+            with self.subTest(eerste=eerste[0]):
+                pdf = boek(
+                    blad(vorige, kop="Titel", nummer=1),
+                    blad(eerste, kop="Auteur", nummer=2),
+                )
+                self.assertEqual(zetkwaliteit(pdf), [("✓", "binnenwerk: zetkwaliteit in orde")])
+
+    def test_afbreking_over_paginawissel(self):
+        for streepje in ("-", "\u00ad"):
+            with self.subTest(streepje=repr(streepje)):
+                laatste = "een afgebroken woord" + streepje
+                pagina = VOL.copy()
+                pagina[-1] = laatste
+                pdf = boek(
+                    blad(pagina, kop="Titel", nummer=1),
+                    blad(VOL, kop="Auteur", nummer=2),
+                )
+                meldingen = zetkwaliteit(pdf)
+                self.assertEqual(tekens(meldingen), ["!"])
+                self.assertIn("1 afbreking(en) over een paginawissel", meldingen[0][1])
+                self.assertIn("pagina 5", meldingen[0][1])
+                self.assertIn(laatste, meldingen[0][1])
+
+    def test_geen_afbreking_over_paginawissel(self):
+        for laatste in ("hij schreef iets—", "hij schreef iets -", "hij schreef iets."):
+            with self.subTest(laatste=laatste):
+                pagina = VOL.copy()
+                pagina[-1] = laatste
+                pdf = boek(
+                    blad(pagina, kop="Titel", nummer=1),
+                    blad(VOL, kop="Auteur", nummer=2),
+                )
+                self.assertEqual(zetkwaliteit(pdf), [("✓", "binnenwerk: zetkwaliteit in orde")])
 
 
 class Lettertypes(unittest.TestCase):
