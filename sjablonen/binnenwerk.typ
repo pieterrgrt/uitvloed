@@ -10,6 +10,10 @@
 //                 meer regels in één blok (elk met "> ") blijven onder elkaar staan
 //   _cursief_     cursief, binnen één alinea
 //   [12]          verwijzing naar een noot, verhoogd gezet
+//   @Naam: tekst  replica in toneel: naam in kleine kapitalen, tekst erachter;
+//                 meer regels in één blok blijven bij de replica
+//   ( … )         regieaanwijzing: los gecentreerd en cursief; in een replica
+//                 wordt elk ( … ) zonder haakjes erin cursief gezet
 
 #import "uitvloed.typ": *
 
@@ -62,6 +66,26 @@
 
 // _cursief_: de stukken tussen twee lage streepjes worden cursief.
 #let opmaak(tekst) = tekst.split("_").enumerate().map(((i, deel)) => if calc.odd(i) { emph(deel) } else { deel }).join()
+
+// Regieaanwijzingen tussen haakjes midden in een replica: cursief, haakjes blijven staan.
+#let regie(tekst) = {
+  let uit = none
+  let pos = 0
+  for m in tekst.matches(regex("\([^()]*\)")) {
+    if m.start > pos {
+      let deel = opmaak(tekst.slice(pos, m.start))
+      uit = if uit == none { deel } else { uit + deel }
+    }
+    let deel = emph(opmaak(m.text))
+    uit = if uit == none { deel } else { uit + deel }
+    pos = m.end
+  }
+  if pos < tekst.len() {
+    let deel = opmaak(tekst.slice(pos))
+    uit = if uit == none { deel } else { uit + deel }
+  }
+  if uit == none { [] } else { uit }
+}
 
 // — Opdracht en motto's: de >-alinea's vóór het eerste hoofdstuk, op een eigen pagina —
 
@@ -133,6 +157,26 @@
       set par(first-line-indent: 0pt, justify: false)
       opmaak(blok.slice(2).replace(regex("\n> ?"), "\n"))
     })
+  } else if blok.starts-with("@") {
+    let scheiding = blok.position(": ")
+    if scheiding != none {
+      let naam = blok.slice(1, scheiding)
+      let tekst = blok.slice(scheiding + 2).replace(regex("[ \t]*\n[ \t]*"), " ")
+      let naamstuk = text(font: schreefloos, size: 7pt, weight: "bold", tracking: 0.08em, upper(naam))
+      block(above: 0.45em, below: 0.45em, width: 100%, {
+        set par(first-line-indent: 0pt, hanging-indent: 0pt, justify: false, spacing: 0.45em)
+        naamstuk + [. ] + regie(tekst)
+      })
+    } else {
+      opmaak(blok)
+      parbreak()
+    }
+  } else if blok.starts-with("(") and blok.ends-with(")") {
+    block(above: 0.9em, below: 0.9em, inset: (x: 8mm), width: 100%, align(center, {
+      set text(size: 8.5pt, style: "italic", fill: gedempt)
+      set par(first-line-indent: 0pt, justify: false)
+      opmaak(blok.replace(regex("[ \t]*\n[ \t]*"), " "))
+    }))
   } else {
     opmaak(blok)
     parbreak()

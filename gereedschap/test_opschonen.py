@@ -145,6 +145,22 @@ class Opschonen(unittest.TestCase):
     def test_windows_regeleinden_en_formfeed(self):
         self.assertEqual(schoon("Een\r\nzin.\f2\fNieuw.\r\n"), "Een zin.\n\nNieuw.\n")
 
+    def test_replica_en_regieaanwijzing_blijven_los(self):
+        ruw = ("Een zin loopt\n"
+               "@Kniertje: Jan, 'k heb je nog eens\n"
+               "willen zien.\n"
+               "(Kniertje komt binnen; Jan staat bij het raam.)\n"
+               "De volgende alinea.\n")
+        self.assertEqual(schoon(ruw),
+                         "Een zin loopt\n\n"
+                         "@Kniertje: Jan, ’k heb je nog eens willen zien.\n\n"
+                         "(Kniertje komt binnen; Jan staat bij het raam.)\n\n"
+                         "De volgende alinea.\n")
+
+    def test_replica_met_lege_regel_blijft_ongemoeid(self):
+        ruw = "@Jan: Kom hier. (Hij wacht.)\n\n@Kniertje: Ik kom.\n"
+        self.assertEqual(schoon(ruw), ruw)
+
 
     def test_kader_wordt_gewone_regels(self):
         ruw = ("   ____________________________\n"

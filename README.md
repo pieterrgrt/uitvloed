@@ -65,6 +65,8 @@ Opmaak in `tekst.txt` (het sjabloon zet die om):
 | --- | --- |
 | `# Kop` | hoofdstuk, begint op een nieuwe pagina |
 | `## Kop` | onderdeel binnen een hoofdstuk |
+| `@Naam: tekst` | replica in toneel: naam in kleine kapitalen, tekst erachter; meer regels in één blok blijven erbij |
+| `( … )` | regieaanwijzing: los gecentreerd en cursief; in een replica wordt elk `( … )` zonder haakjes erin cursief gezet |
 | `***` | scènewissel |
 | `> tekst` | motto, opdracht, citaat of vers, ingesprongen en kleiner; meer regels (elk met `> `) blijven onder elkaar. Vóór het eerste hoofdstuk krijgen ze een eigen pagina in het voorwerk |
 | `_cursief_` | cursief, binnen één alinea |

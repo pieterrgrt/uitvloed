@@ -63,7 +63,14 @@ SOORTEN = (
     "aanhalingsteken sluit niet",
     "los streepje aan woord",
     "rn voor m",
+    "replica zonder naam",
 )
+
+
+def is_toneel(alinea):
+    """Een replica (@Naam: …) of losse regieaanwijzing ((…))."""
+    kaal = alinea.strip()
+    return kaal.startswith("@") or (kaal.startswith("(") and kaal.endswith(")"))
 
 
 def regelnummer(inhoud, positie):
@@ -158,8 +165,18 @@ def verdacht(inhoud):
         uit.append((regelnummer(inhoud, m.start()), "punt en kleine letter",
                     fragment(inhoud, m.start(), m.end(), 15)))
 
+    # Plekken van replicas en regieaanwijzingen: daarin gelden sommige controles niet.
+    toneel = []
+    positie = 0
+    for alinea in inhoud.split("\n\n"):
+        if is_toneel(alinea):
+            toneel.append((positie, positie + len(alinea)))
+        positie += len(alinea) + 2
+
     # Spatie vóór los leesteken (niet vóór ...).
     for m in re.finditer(r"[ \t]+([,.;:!?])", inhoud):
+        if any(begin <= m.start() < eind for begin, eind in toneel):
+            continue
         if m.group(1) == "." and m.end() < len(inhoud) and inhoud[m.end()] == ".":
             continue
         uit.append((regelnummer(inhoud, m.start()), "spatie voor leesteken",
@@ -176,12 +193,13 @@ def verdacht(inhoud):
     # Alinea met ongelijke aantallen ‘ en ’.
     positie = 0
     for alinea in inhoud.split("\n\n"):
-        openingen, sluitingen = tel_aanhalingstekens(alinea)
-        if openingen != sluitingen:
-            zonder = tel_aanhalingstekens(alinea, zonder_contracties=True)
-            if zonder[0] != zonder[1]:
-                uit.append((regelnummer(inhoud, positie), "aanhalingsteken sluit niet",
-                            fragment(alinea, 0, min(len(alinea), 45), 0)))
+        if not is_toneel(alinea):
+            openingen, sluitingen = tel_aanhalingstekens(alinea)
+            if openingen != sluitingen:
+                zonder = tel_aanhalingstekens(alinea, zonder_contracties=True)
+                if zonder[0] != zonder[1]:
+                    uit.append((regelnummer(inhoud, positie), "aanhalingsteken sluit niet",
+                                fragment(alinea, 0, min(len(alinea), 45), 0)))
         positie += len(alinea) + 2
 
     # Los streepje dat aan een woord vastzit (zagen -muren).
@@ -201,6 +219,14 @@ def verdacht(inhoud):
             met_m = woord.replace("rn", "m")
             if telling[met_m] >= 5:
                 uit.append((regelnummer(inhoud, m.start()), "rn voor m", f"{woord} ({met_m})"))
+
+    # Een replica begint met @Naam: ; ontbreekt ": " op de eerste regel, dan is er geen naam.
+    for m in re.finditer(r"(?m)^[ \t]*@", inhoud):
+        eind = inhoud.find("\n", m.start())
+        regel = inhoud[m.start():eind if eind != -1 else len(inhoud)]
+        if ": " not in regel[regel.index("@"):]:
+            uit.append((regelnummer(inhoud, m.start()), "replica zonder naam",
+                        fragment(inhoud, m.start(), m.start() + len(regel), 15)))
 
     uit.sort(key=lambda x: (x[0], SOORTEN.index(x[1])))
     return uit
