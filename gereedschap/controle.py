@@ -7,6 +7,8 @@ Draai eerst gereedschap/bouw.py. Het script kijkt naar:
                of staat er in `rechtenvrij` waarom het boek gedrukt mag worden;
 - binnenwerk:  elke pagina 105 × 148 mm, paginatal een veelvoud van vier, en
                gelijk aan `paginas` in uit/gegevens.json als dat bestaat;
+               zetkwaliteit: kale pagina's, weduwen en afbrekingen over een
+               paginawissel zijn waarschuwingen;
 - omslag:      één pagina, zo groot als achterkant + rug + voorkant met 3 mm afloop,
                en de rug past bij het paginatal van het binnenwerk;
 - lettertypes: alle lettertypes in beide PDF's ingebed;
@@ -370,6 +372,83 @@ def tekst(inhoud):
     return meldingen
 
 
+def zetkwaliteit(pdf):
+    """Kale pagina's, weduwen en afbrekingen over een paginawissel in het binnenwerk."""
+    metadata = pdf.metadata
+    koppen = {str(k).strip() for k in (getattr(metadata, "title", None), getattr(metadata, "author", None)) if k}
+    paginas = []
+    for nummer, pagina in enumerate(pdf.pages, 1):
+        # layout: houdt woorden heel en geeft de regels zoals ze staan (plain zet soms spaties in woorden).
+        ruw = pagina.extract_text(extraction_mode="layout")
+        regels = [r for r in ruw.splitlines() if r.strip()]
+        voet = bool(regels and re.fullmatch(r"\d{1,4}", regels[-1].strip()))
+        if voet:
+            regels.pop()
+        koptekst = bool(koppen and regels and regels[0].strip() in koppen)
+        if koptekst:
+            regels.pop(0)
+        paginas.append({"nummer": nummer, "regels": regels, "voet": voet, "kop": koptekst})
+    romp = [p for p in paginas if p["voet"]]
+    if not romp:
+        # Zonder paginanummers (bijv. in een proef-PDF): sla de eerste vier pagina's over en
+        # haal de slotpagina's zonder lopende tekst van het eind weg.
+        romp = paginas[4:]
+        while romp and (not romp[-1]["regels"] or (koppen and not romp[-1]["kop"])
+                        or (len(romp[-1]["regels"]) == 1 and romp[-1]["regels"][0].strip().lower() == "uitvloed")):
+            romp.pop()
+    for p in romp:
+        # Een hoofdstuk begint op een pagina zonder lopende kop (de hoofdstukkop staat bovenaan).
+        p["hoofdstuk"] = bool(koppen) and not p["kop"]
+
+    def breedte(regel):
+        return len(re.sub(r"\s+", " ", regel).strip())
+
+    kaal, weduwen, afbreek = [], [], []
+    einde = ".!?»”’"
+    for i, p in enumerate(romp):
+        regels = [r.strip() for r in p["regels"]]
+        if not regels:
+            continue
+        volgende = romp[i + 1] if i + 1 < len(romp) else None
+        # Kale pagina: minder dan 8 regels. Een hoofdstukpagina telt niet mee, en de laatste
+        # pagina van een hoofdstuk (gevolgd door een pagina met een hoofdstukkop) of van het boek mag.
+        if (len(regels) < 8 and not p["hoofdstuk"] and volgende is not None
+                and not volgende["hoofdstuk"]):
+            kaal.append((p["nummer"], regels[0]))
+        # Weduwe: de eerste regel is de korte laatste regel van een alinea van de vorige pagina.
+        # Ingesprongen regels (nieuwe alinea of versregel) zijn geen laatste regel van een alinea.
+        if i > 0 and not p["hoofdstuk"] and p["regels"][0] and not p["regels"][0][0].isspace():
+            langst = max(breedte(r) for r in p["regels"])
+            eerste = re.sub(r"\s+", " ", p["regels"][0]).strip()
+            vorige = romp[i - 1]["regels"]
+            if langst and breedte(eerste) < 0.4 * langst and vorige:
+                laatste_vorige = vorige[-1].strip()
+                if laatste_vorige and laatste_vorige[-1] not in einde:
+                    weduwen.append((p["nummer"], eerste))
+        # Afbreking over de paginawissel: de laatste regel eindigt op een streepje achter een letter.
+        if volgende is not None:
+            laatste = regels[-1]
+            if len(laatste) >= 2 and laatste[-1] in "-\u00ad\u2010" and laatste[-2].isalpha():
+                afbreek.append((p["nummer"], laatste))
+
+    meldingen = []
+    if kaal:
+        nummer, regel = kaal[0]
+        meldingen.append(waarschuwing(f"binnenwerk: {len(kaal)} kale pagina('s) (minder dan 8 regels), "
+                                      f"bijv. pagina {nummer}: „{regel}”"))
+    if weduwen:
+        nummer, regel = weduwen[0]
+        meldingen.append(waarschuwing(f"binnenwerk: {len(weduwen)} weduwe(s), "
+                                      f"bijv. pagina {nummer}: „{regel}”"))
+    if afbreek:
+        nummer, regel = afbreek[0]
+        meldingen.append(waarschuwing(f"binnenwerk: {len(afbreek)} afbreking(en) over een paginawissel, "
+                                      f"bijv. pagina {nummer}: „{regel}”"))
+    if not meldingen:
+        return [goed("binnenwerk: zetkwaliteit in orde")]
+    return meldingen
+
+
 def controleer(map_):
     boek = gegevens(map_)
     meldingen = rechten(boek)
@@ -380,6 +459,7 @@ def controleer(map_):
             return meldingen + [fout(f"{naam}: {pad} bestaat niet; draai eerst gereedschap/bouw.py")]
     binnen, kaft = (PdfReader(p) for p in pdfs.values())
     meldingen += binnenwerk(binnen)
+    meldingen += zetkwaliteit(binnen)
     meldingen += paginagegevens(uit, binnen)
     meldingen += omslag(kaft, rugdikte(boek, len(binnen.pages)))
     for naam, pdf in (("binnenwerk", binnen), ("omslag", kaft)):
