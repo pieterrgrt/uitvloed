@@ -98,7 +98,7 @@ Instellingen in `boek.json`:
 
 `python3 -m unittest discover gereedschap` test de scripts (zonder netwerk); GitHub draait die tests en zet en controleert het proefboek bij elke wijziging.
 
-In `boeken/` staan de eerste drie: *Max Havelaar* (№ 10), *De kleine Johannes* (№ 11) en *Eline Vere* (№ 12), en het proefboek `_proef` dat GitHub bij elke wijziging zet en controleert.
+In `boeken/` staan de eerste drie: *Max Havelaar* (№ 10), *De kleine Johannes* (№ 11) en *Eline Vere* (№ 12), en de proefboeken `_proef` en `_proef-lang` (lange titel) die GitHub bij elke wijziging zet en controleert.
 
 ## Proefdruk bestellen
 

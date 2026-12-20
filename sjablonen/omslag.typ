@@ -26,6 +26,21 @@
 #let woordmerk(maat) = text(font: schreefloos, weight: "bold", size: maat, tracking: -0.05em)[uitvloed]
 #let strooktekst(body) = text(font: schreefloos, weight: "bold", size: 11 * px, fill: papier, body)
 
+// Past de titel in drie regels (of minder) en is elk woord niet breder dan het vlak?
+#let titel-past(maat, titel, vlak) = {
+  let een = measure(text(style: "italic", size: maat, par(leading: 0.5em, "Ag"))).height
+  let heel = measure(block(width: vlak, text(style: "italic", size: maat, par(leading: 0.5em, titel))))
+  let regels = calc.round((heel.height + 0.5 * maat) / (een + 0.5 * maat))
+  let te-breed = titel.split(" ").any(w => measure(text(style: "italic", size: maat, w)).width > vlak)
+  regels <= 3 and not te-breed
+}
+#let titelmaat(titel, vlak) = {
+  let gekozen = 18pt
+  if titel-past(22pt, titel, vlak) { gekozen = 22pt }
+  if titel-past(27pt, titel, vlak) { gekozen = 27pt }
+  gekozen
+}
+
 // De gekleurde strook loopt over het hele omslag, tot in de afloop.
 #place(top + left, rect(width: 100%, height: afloop + strook, fill: reeks))
 
@@ -36,8 +51,12 @@
   inset: (x: 26 * px, y: 40 * px), {
     set align(center)
     rect(width: 46 * px, height: 1.5 * px, fill: reeks)
-    v(22 * px - 0.65em)
-    par(leading: 0.5em, text(style: "italic", size: 27pt, boek.titel))
+    context {
+      let maat = titelmaat(boek.titel, breedte - 52 * px)
+      // Houd de bovenkant van de titel op dezelfde hoogte als bij de oude zetting.
+      v(22 * px - 0.65em - 1.2 * (maat - 11pt))
+      text(style: "italic", size: maat, par(leading: 0.5em, boek.titel))
+    }
     v(1fr)
     text(font: schreefloos, weight: "bold", size: 11pt, tracking: 0.07em, upper(boek.auteur))
   }))
@@ -46,18 +65,40 @@
 #if rug >= 5mm {
   place(top + left, dx: rug-x, dy: afloop + strook, box(width: rug, height: hoogte - strook,
     align(center + horizon, rotate(90deg, reflow: true, box(width: hoogte - strook - 12mm, {
-      set text(size: calc.min(9pt, rug * 0.55))
-      text(font: schreefloos, weight: "bold", tracking: 0.06em, upper(boek.auteur))
-      h(1fr)
-      text(style: "italic", boek.titel)
+      context {
+        let lengte = hoogte - strook - 12mm
+        let maat = calc.min(9pt, rug * 0.55)
+        while maat > 3pt and (
+          measure(text(font: schreefloos, weight: "bold", tracking: 0.06em, size: maat, upper(boek.auteur))).width
+          + 6mm
+          + measure(text(style: "italic", size: maat, boek.titel)).width) > lengte {
+          maat -= 0.5pt
+        }
+        set text(size: maat)
+        text(font: schreefloos, weight: "bold", tracking: 0.06em, upper(boek.auteur))
+        h(1fr)
+        text(style: "italic", boek.titel)
+      }
     })))))
   place(top + left, dx: rug-x, dy: afloop, box(width: rug, height: strook,
     align(center + horizon, text(font: schreefloos, weight: "bold", size: calc.min(7pt, rug * 0.4), fill: papier, str(boek.nummer)))))
 }
 
 // — Achterkant —
-#place(top + left, dx: achter-x + 18 * px, dy: afloop, box(width: breedte - 36 * px, height: strook,
-  align(horizon, strooktekst[#boek.auteur #h(1fr) #text(style: "italic", font: serif, weight: "regular", boek.titel)])))
+#context {
+  let strook-breed = breedte - 36 * px
+  let een-regel = (measure(strooktekst[#boek.auteur]).width
+    + measure(strooktekst[#text(style: "italic", font: serif, weight: "regular", boek.titel)]).width) <= strook-breed
+  if een-regel {
+    place(top + left, dx: achter-x + 18 * px, dy: afloop, box(width: strook-breed, height: strook,
+      align(horizon, strooktekst[#boek.auteur #h(1fr) #text(style: "italic", font: serif, weight: "regular", boek.titel)])))
+  } else {
+    // Binnen de veilige zone van de strook (minstens 5 mm van de snijrand).
+    place(top + left, dx: achter-x + 18 * px, dy: afloop + 5mm, box(width: strook-breed, height: strook - 5mm,
+      align(left + horizon, strooktekst[#boek.auteur \
+        #text(style: "italic", font: serif, weight: "regular", boek.titel)])))
+  }
+}
 #place(top + left, dx: achter-x, dy: afloop + strook, box(width: breedte, height: hoogte - strook,
   inset: (left: 12mm, right: 12mm, top: 14mm, bottom: 12mm), {
     set text(size: 10pt)

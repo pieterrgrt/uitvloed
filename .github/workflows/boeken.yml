@@ -24,3 +24,7 @@ jobs:
         run: python gereedschap/bouw.py boeken/_proef
       - name: Proefboek controleren
         run: python gereedschap/controle.py boeken/_proef
+      - name: Proefboek met lange titel zetten
+        run: python gereedschap/bouw.py boeken/_proef-lang
+      - name: Proefboek met lange titel controleren
+        run: python gereedschap/controle.py boeken/_proef-lang
