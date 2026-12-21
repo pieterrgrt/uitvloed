@@ -10,6 +10,7 @@ De site staat in `site/` en is een [Eleventy](https://www.11ty.dev/)-project. El
 cd site && npm install
 npm start               # bouwt en ververst bij elke wijziging: http://localhost:8080
 npm run build           # bouwt de pagina's naar site/_site/
+npm run build && npm test  # bouwt en controleert de gebouwde site in site/_site/
 cd ../server && npm install && npm start    # site + inloggen + pre-orders: http://localhost:3000
 ```
 
