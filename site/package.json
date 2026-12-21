@@ -7,7 +7,8 @@
   },
   "scripts": {
     "build": "eleventy",
-    "start": "eleventy --serve"
+    "start": "eleventy --serve",
+    "test": "node --test \"test/**/*.test.mjs\""
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.6",
