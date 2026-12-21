@@ -1,18 +1,18 @@
 // Verstuurt de inlogmail. Zonder SMTP_URL wordt de link alleen in het logboek gezet (voor lokaal testen).
 import nodemailer from 'nodemailer';
 
-export function maakMailer({ smtpUrl, afzender }) {
-  if (!smtpUrl) {
+export function maakMailer({ smtpUrl, afzender, transport }) {
+  if (!smtpUrl && !transport) {
     return {
       async stuur({ aan, onderwerp, tekst }) {
         console.log(`[mail naar ${aan}] ${onderwerp}\n${tekst}`);
       },
     };
   }
-  const transport = nodemailer.createTransport(smtpUrl);
+  const post = transport ?? nodemailer.createTransport(smtpUrl);
   return {
     async stuur({ aan, onderwerp, tekst, html }) {
-      await transport.sendMail({ from: afzender, to: aan, subject: onderwerp, text: tekst, html });
+      await post.sendMail({ from: afzender, to: aan, subject: onderwerp, text: tekst, html });
     },
   };
 }

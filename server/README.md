@@ -36,6 +36,15 @@ Wijzigende verzoeken worden alleen aangenomen als ze van `UV_BASIS_URL` komen. H
 
 De teller is `preorders` uit het boekbestand in `site/boeken/` (bestellingen van vóór de server) plus de reserveringen in de database. Zet `preorders` op 0 als je alleen echte reserveringen wilt tellen.
 
+## Reserveringen meten
+
+```sh
+cd server
+npm run meting
+```
+
+Telt de echte reserveringen in de database: het totaal, het aantal per boek en het aantal lezers met minstens één reservering. De uitvoer is JSON met de velden `datum`, `reserveringen`, `per_boek` en `lezers`, zonder e-mailadressen of gebruikers-id's. De meting opent de database alleen lezen, met dezelfde `UV_DATABASE` als de server (standaard `server/data/uitvloed.db`).
+
 ## Online zetten
 
 Voor een eigen server met nginx en Mijndomein: volg `deploy/LIVE-ZETTEN.md`. In het algemeen:
