@@ -3,35 +3,38 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-export function openDatabase(pad) {
-  if (pad !== ':memory:') mkdirSync(dirname(pad), { recursive: true });
-  const db = new DatabaseSync(pad);
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA foreign_keys = ON;
-    CREATE TABLE IF NOT EXISTS gebruikers (
-      id        INTEGER PRIMARY KEY,
-      email     TEXT NOT NULL UNIQUE,
-      aangemaakt TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-    CREATE TABLE IF NOT EXISTS inloglinks (
-      hash      TEXT PRIMARY KEY,
-      email     TEXT NOT NULL,
-      terug     TEXT NOT NULL,
-      verloopt  INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS sessies (
-      hash      TEXT PRIMARY KEY,
-      gebruiker INTEGER NOT NULL REFERENCES gebruikers(id) ON DELETE CASCADE,
-      verloopt  INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS preorders (
-      gebruiker INTEGER NOT NULL REFERENCES gebruikers(id) ON DELETE CASCADE,
-      boek      INTEGER NOT NULL,
-      geplaatst TEXT NOT NULL DEFAULT (datetime('now')),
-      PRIMARY KEY (gebruiker, boek)
-    );
-  `);
+export function openDatabase(pad, { alleenLezen = false } = {}) {
+  if (!alleenLezen && pad !== ':memory:') mkdirSync(dirname(pad), { recursive: true });
+  const db = new DatabaseSync(pad, { readOnly: alleenLezen });
+  if (!alleenLezen) {
+    // Bij alleen lezen slaan we het aanmaken van de map en het schema over.
+    db.exec(`
+      PRAGMA journal_mode = WAL;
+      PRAGMA foreign_keys = ON;
+      CREATE TABLE IF NOT EXISTS gebruikers (
+        id        INTEGER PRIMARY KEY,
+        email     TEXT NOT NULL UNIQUE,
+        aangemaakt TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE TABLE IF NOT EXISTS inloglinks (
+        hash      TEXT PRIMARY KEY,
+        email     TEXT NOT NULL,
+        terug     TEXT NOT NULL,
+        verloopt  INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS sessies (
+        hash      TEXT PRIMARY KEY,
+        gebruiker INTEGER NOT NULL REFERENCES gebruikers(id) ON DELETE CASCADE,
+        verloopt  INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS preorders (
+        gebruiker INTEGER NOT NULL REFERENCES gebruikers(id) ON DELETE CASCADE,
+        boek      INTEGER NOT NULL,
+        geplaatst TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (gebruiker, boek)
+      );
+    `);
+  }
 
   const q = {
     linkOpslaan: db.prepare('INSERT INTO inloglinks (hash, email, terug, verloopt) VALUES (?, ?, ?, ?)'),
@@ -46,6 +49,9 @@ export function openDatabase(pad) {
     preorderAnnuleren: db.prepare('DELETE FROM preorders WHERE gebruiker = ? AND boek = ?'),
     preordersVan: db.prepare('SELECT boek, geplaatst FROM preorders WHERE gebruiker = ? ORDER BY geplaatst'),
     tellers: db.prepare('SELECT boek, COUNT(*) AS aantal FROM preorders GROUP BY boek'),
+    metingTotaal: db.prepare('SELECT COUNT(*) AS aantal FROM preorders'),
+    metingPerBoek: db.prepare('SELECT boek, COUNT(*) AS aantal FROM preorders GROUP BY boek'),
+    metingLezers: db.prepare('SELECT COUNT(DISTINCT gebruiker) AS aantal FROM preorders'),
     opruimen: db.prepare('DELETE FROM inloglinks WHERE verloopt <= ?'),
     sessiesOpruimen: db.prepare('DELETE FROM sessies WHERE verloopt <= ?'),
   };
@@ -63,6 +69,11 @@ export function openDatabase(pad) {
     preorderAnnuleren: (gebruiker, boek) => q.preorderAnnuleren.run(gebruiker, boek).changes === 1,
     preordersVan: (gebruiker) => q.preordersVan.all(gebruiker),
     tellers: () => Object.fromEntries(q.tellers.all().map((r) => [r.boek, r.aantal])),
+    meting: () => ({
+      reserveringen: q.metingTotaal.get().aantal,
+      per_boek: Object.fromEntries(q.metingPerBoek.all().map((r) => [r.boek, r.aantal])),
+      lezers: q.metingLezers.get().aantal,
+    }),
     opruimen() {
       const nu = Date.now();
       q.opruimen.run(nu);
