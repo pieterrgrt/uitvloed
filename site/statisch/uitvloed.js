@@ -23,6 +23,7 @@
     if (!el) return;
     el.textContent = tekst || '';
     el.classList.toggle('is-fout', !!fout);
+    if (sleutel === 'inloggen') $('#email').setAttribute('aria-invalid', String(!!fout));
   }
 
   var accountLink = $('[data-account]');
@@ -98,6 +99,15 @@
     });
   });
 
+  // Woordmerk in de voettekst vloeit uit en wordt scherp zodra het in beeld komt.
+  var merk = $('[data-uitvloei]');
+  if (merk && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (e) {
+      if (e[0].isIntersecting) { merk.classList.add('is-binnen'); io.disconnect(); }
+    }, { threshold: 0.4 });
+    io.observe(merk);
+  }
+
   // Accountpagina.
   var account = $('.uv-account');
   if (!account) return;
@@ -145,7 +155,7 @@
   $('#inlogformulier').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var email = $('#email').value.trim();
-    if (!email) return melding('inloggen', 'Vul je e-mailadres in.', true);
+    if (!email) { $('#email').focus(); return melding('inloggen', 'Vul je e-mailadres in.', true); }
     var knop = $('button[type="submit"]', ev.target);
     knop.disabled = true;
     melding('inloggen', '');
@@ -165,13 +175,4 @@
       melding('inloggen', 'Je bent uitgelogd.');
     }).catch(function (e) { melding('inloggen', e.message, true); });
   });
-
-  // Woordmerk in de voettekst vloeit uit en wordt scherp zodra het in beeld komt.
-  var merk = $('[data-uitvloei]');
-  if (merk && 'IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (e) {
-      if (e[0].isIntersecting) { merk.classList.add('is-binnen'); io.disconnect(); }
-    }, { threshold: 0.4 });
-    io.observe(merk);
-  }
 })();

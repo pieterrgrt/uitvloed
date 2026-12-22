@@ -1,0 +1,24 @@
+---
+layout: basis.njk
+actief: Verkennen
+pagination:
+  data: reeks.themas
+  size: 1
+  alias: t
+permalink: "{{ t.pad }}"
+eleventyComputed:
+  titel: "{{ t.titel }} — uitvloed"
+  beschrijving: "{{ t.regel }}"
+---
+{% import "bouwstenen.njk" as uv %}
+{%- set letter = t.letter or (t.titel | first) %}
+{% call uv.kopveld(t.titel, t.regel, letter) %}
+<nav class="uv-crumbs" aria-label="Kruimelpad"><a href="/verkennen/">Verkennen</a><span aria-hidden="true">›</span><span aria-current="page">{{ t.titel }}</span></nav>
+{% endcall %}
+<div class="wrap uv-pagina">
+  <div class="uv-grid">
+{%- for boek in t.boeken %}
+{{ uv.item(boek, reeks.doel) }}
+{%- endfor %}
+  </div>
+</div>

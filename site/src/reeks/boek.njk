@@ -8,35 +8,36 @@ pagination:
 permalink: "{{ b.pad }}"
 ---
 {% import "bouwstenen.njk" as uv %}
-<div class="wrap">
-  <nav class="uv-crumbs" aria-label="Kruimelpad"><a href="/reeks/">De reeks</a><span aria-hidden="true">›</span><span>{{ b.nummer | nr }}</span><span aria-hidden="true">›</span><span aria-current="page">{{ b.titel }}</span></nav>
-  <div class="uv-book">
-    <div class="uv-book-side">
-      {{ uv.kaft(b, true) }}
-      {%- if b.status == 'pre-order' %}
-      {{ uv.meter(b, reeks.doel, true) }}
-      {%- elif b.status == 'verschenen' and b.bestellink %}
-      <div class="uv-card uv-meter">
-        <div class="uv-meter-goal" style="font-size:14px">Verschenen</div>
-        <div class="uv-price"><strong>€ 10</strong><span>paperback · incl. verzending</span></div>
-        <a class="uv-btn uv-btn-block" href="{{ b.bestellink }}">Bestellen · € 10</a>
-      </div>
-      {%- else %}
-      <div class="uv-card"><div class="uv-meter-goal" style="font-size:14px">{{ uv.status(b, reeks.doel) }}</div></div>
-      {%- endif %}
+<div class="uv-kopveld uv-boekkop">
+  <div class="wrap uv-kopveld-in" data-letter="{{ b.letter or (b.titel | first) }}">
+    <nav class="uv-crumbs" aria-label="Kruimelpad"><a href="/reeks/">De reeks</a><span aria-hidden="true">›</span><span aria-current="page">{{ b.titel }}</span></nav>
+    <p class="uv-boekregel">{% if b.genre %}{{ b.genre }} · {% endif %}{{ b.jaar }} · {{ b.nummer | nr }} · {{ uv.statuswoord(b) }}</p>
+    <h1 class="uv-pagetitle">{{ b.titel }}</h1>
+    <p class="uv-author">{{ b.auteur }}</p>
+  </div>
+</div>
+<div class="wrap uv-book">
+  <div class="uv-book-side">
+    {{ uv.kaft(b, true) }}
+    {%- if b.status == 'pre-order' %}
+    {{ uv.meter(b, reeks.doel, true) }}
+    {%- elif b.status == 'verschenen' and b.bestellink %}
+    <div class="uv-meter">
+      <div class="uv-price"><strong>€&nbsp;10</strong><span>paperback, incl. verzending</span></div>
+      <a class="uv-btn uv-btn-block" href="{{ b.bestellink }}">Bestellen voor €&nbsp;10</a>
     </div>
-    <div class="uv-book-main">
-      <div class="uv-book-head">
-      <div class="uv-eyebrow uv-eyebrow-accent">{% if b.genre %}{{ b.genre }} · {% endif %}{{ b.jaar }} · {{ b.nummer | nr }}</div>
-      <h1 class="uv-title">{{ b.titel }}</h1>
-      <div class="uv-author">{{ b.auteur }}</div>
-      </div>
-      <p class="uv-lead">{{ b.kort }}</p>
-      {%- if b.tekst %}
-      <div class="uv-body">{% for p in b.tekst %}<p>{{ p }}</p>{% endfor %}</div>
-      {%- endif %}
-      {% if b.status == 'pre-order' %}{{ uv.stappen(reeks.doel) }}{% endif %}
-      <dl class="uv-specs"><div><dt>Eerste druk</dt><dd>{{ b.jaar }}</dd></div>{% for k, v in b.gegevens %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
-    </div>
+    {%- elif b.status == 'binnenkort' %}
+    <p class="uv-note">Nog niet te reserveren.</p>
+    {%- else %}
+    <p class="uv-note">{{ uv.statuswoord(b) }}.</p>
+    {%- endif %}
+  </div>
+  <div class="uv-book-main">
+    <p class="uv-lead">{{ b.kort }}</p>
+    {%- if b.tekst %}
+    <div class="uv-body">{% for p in b.tekst %}<p>{{ p }}</p>{% endfor %}</div>
+    {%- endif %}
+    {% if b.status == 'pre-order' %}{{ uv.stappen(reeks.doel) }}{% endif %}
+    {{ uv.gegevens(b, reeks.doel) }}
   </div>
 </div>

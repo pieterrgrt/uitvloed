@@ -20,8 +20,9 @@ Wat waar staat:
 | --- | --- |
 | `site/boeken/<nr>-<titel>.json` | één bestand per boek |
 | `site/reeks.json` | instellingen van de reeks: het uitgelichte boek op de homepage, het doel (500) en de thema's |
-| `site/src/` | sjablonen: `_includes/basis.njk` (kop en voet), `_includes/bouwstenen.njk` (kaft, vraagmeter, catalogusitem), `index.njk`, `reeks/index.njk` (catalogus), `reeks/boek.njk` (boekpagina) |
-| `site/statisch/` | vaste bestanden (stylesheet, script), komen ongewijzigd in de site |
+| `site/src/` | sjablonen: `_includes/basis.njk` (kop en voet), `_includes/bouwstenen.njk` (kopveld, kaft, gegevens, vraagmeter, catalogusitem), `index.njk`, `reeks/index.njk` (catalogus), `reeks/boek.njk` (boekpagina) |
+| `site/statisch/` | vaste bestanden (stylesheet, scripts, letters), komen ongewijzigd in de site |
+| `site/statisch/openingen/` | de eerste bladzijden van elk boek, voor de hoofdpagina; `node openingen.mjs` in `site/` maakt ze uit `boeken/<titel>/tekst.txt` |
 | `site/og.mjs` | maakt bij de build de omslagbeelden van 1200×630 voor de og-tags (`_site/og/`) |
 
 **Een boek toevoegen:** kopieer een bestand in `site/boeken/`, geef het het volgende nummer en pas de velden aan. De bestandsnaam is vrij, maar houd `<nr>-<titel>.json` aan zodat de map op volgorde staat. Het adres van de boekpagina volgt uit nummer en titel.
@@ -31,6 +32,10 @@ Wat waar staat:
 | `nummer` | nummer in de reeks (verplicht, uniek) |
 | `titel`, `auteur` | verplicht |
 | `jaar` | jaar van de eerste druk (verplicht); komt ook in het colofon als „Eerste druk: …” |
+| `tekstnaar` | welke druk de tekst volgt, bijv. „vijfde druk, 1881”; staat bij de gegevens op de boekpagina |
+| `opening` | eerste woorden van het verhaal; een boek met dit veld staat op de hoofdpagina. Draai daarna `node openingen.mjs` |
+| `letter` | de grote beginletter als die niet de eerste letter van de titel is |
+| `thema` | `slug` van een thema uit `reeks.json`; het boek komt dan op `/verkennen/<slug>/` |
 | `kort` | één zin over het boek, voor de homepage, de boekpagina en zoekmachines (verplicht) |
 | `tekst` | langere tekst in alinea's (lijst); ook de achterflap van het gedrukte boek |
 | `status` | `pre-order`, `binnenkort`, `verschenen` of `uitverkocht` |

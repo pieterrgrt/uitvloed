@@ -5,12 +5,13 @@ actief: Over uitvloed
 permalink: /over/
 ---
 {% import "bouwstenen.njk" as uv %}
-<div class="wrap" style="padding-block: 48px 60px">
-  <h1 class="uv-pagetitle">Over uitvloed</h1>
+{{ uv.kopveld("Over uitvloed") }}
+<div class="wrap uv-pagina">
   <div class="uv-body">
-    <p>uitvloed geeft Nederlandse klassiekers opnieuw uit als pocket. Elk boek krijgt een nummer in één doorlopende reeks en kost € 10.</p>
+    <p>uitvloed geeft Nederlandse klassiekers opnieuw uit als pocket. Elk boek krijgt een nummer in één doorlopende reeks en kost €&nbsp;10.</p>
     <p>Een boek gaat pas naar de drukker als genoeg lezers een exemplaar hebben gereserveerd. We drukken alleen wat besteld is.</p>
   </div>
+  {{ uv.geenPreorder(reeks) }}
   {{ uv.stappen(reeks.doel) }}
-  <a class="uv-textlink" href="/reeks/">bekijk de reeks →</a>
+  <a class="uv-textlink" href="/reeks/">Bekijk de reeks</a>
 </div>

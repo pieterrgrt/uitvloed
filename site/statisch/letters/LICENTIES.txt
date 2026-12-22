@@ -1,0 +1,10 @@
+Lettertypes van uitvloed.nl, zelf gehost.
+
+EB Garamond (Regular en Italic, variabel 400-800)
+Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
+SIL Open Font License 1.1, https://openfontlicense.org
+
+TeX Gyre Heros (Regular en Bold)
+GUST e-foundry, https://www.gust.org.pl/projects/e-foundry/tex-gyre
+GUST Font License, https://www.gust.org.pl/projects/e-foundry/licenses
+Vrije vervanger van Helvetica; staat hier in plaats van Univers.

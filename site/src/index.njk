@@ -3,48 +3,68 @@ layout: basis.njk
 titel: uitvloed
 actief: Vandaag
 permalink: /
+script: /openingen.js
 ---
 {% import "bouwstenen.njk" as uv %}
-{%- set b = reeks.boeken | nummer(reeks.uitgelicht) %}
-<section class="uv-poster" aria-labelledby="uitgelicht">
-  <div class="wrap uv-poster-in">
-    <dl class="uv-colofon">
-      <div><dt>{{ b.nummer | nr }}</dt><dd>{% if b.status == 'pre-order' %}In pre-order{% elif b.status == 'verschenen' %}Verschenen{% elif b.status == 'binnenkort' %}Binnenkort{% else %}Uitverkocht{% endif %}</dd></div>
-      <div><dt>Auteur</dt><dd>{{ b.auteur }}</dd></div>
-      <div><dt>Eerste druk</dt><dd>{{ b.jaar }}</dd></div>
-      <div><dt>Prijs</dt><dd>€ 10</dd></div>
-    </dl>
-    <h1 class="uv-poster-titel" id="uitgelicht" style="--lang: {{ b.titel | langstewoord }}">
-      <a href="{{ b.pad }}">{% for w in b.titel | woorden %}<span class="uv-woord" style="--i: {{ loop.index0 }}">{{ w }}</span> {% endfor %}</a>
-      <span class="uv-initialen" aria-hidden="true">{{ b.auteur | initialen }}</span>
-    </h1>
-    <div class="uv-poster-act">
-      <p class="uv-poster-kort">{{ b.kort }}</p>
-      {% if b.status == 'pre-order' %}{{ uv.meter(b, reeks.doel) }}{% endif %}
-      <div class="uv-actions">
-        {%- if b.status == 'pre-order' %}
-        <a class="uv-btn" href="{{ b.pad }}">Pre-order · € 10</a>
-        {%- elif b.bestellink %}
-        <a class="uv-btn" href="{{ b.bestellink }}">Bestellen · € 10</a>
-        {%- endif %}
-        <a class="uv-btn uv-btn-secondary" href="{{ b.pad }}">Lees meer</a>
+{#- De titels in de rug zijn radioknoppen: het gekozen boek wisselt met :has(), ook zonder script. openingen.js tekent de tekst in het veld. #}
+<style>
+{%- for b in openingen %}
+main:has(#boek-{{ b.nummer }}:checked) [data-boek="{{ b.nummer }}"] { display: block; }
+main:has(#boek-{{ b.nummer }}:checked) .uv-rij [data-nummer="{{ b.nummer }}"] { display: none; }
+{%- endfor %}
+</style>
+<section class="uv-veld" aria-label="Beginzinnen">
+  <div class="uv-stroom" data-stroom>
+    {%- for b in openingen %}
+    <div class="uv-opening" data-boek="{{ b.nummer }}" data-letter="{{ b.letter }}"><p>{{ b.begin }}</p></div>
+    {%- endfor %}
+    <canvas aria-hidden="true"></canvas>
+  </div>
+  <fieldset class="uv-rug">
+    <legend class="uv-verborgen">Kies een boek</legend>
+    <div class="uv-rug-in">
+    {%- for b in openingen %}
+    <label class="uv-rug-titel" for="boek-{{ b.nummer }}"><input type="radio" name="boek" id="boek-{{ b.nummer }}" value="{{ b.nummer }}" data-letter="{{ b.letter }}" autocomplete="off"{% if b.nummer == reeks.uitgelicht %} checked{% endif %}><span>{{ b.titel }}</span><small>{{ b.auteur }}</small></label>
+    {%- endfor %}
+    </div>
+  </fieldset>
+</section>
+<div class="wrap">
+  {%- for b in openingen %}
+  <section data-boek="{{ b.nummer }}" aria-labelledby="titel-{{ b.nummer }}">
+    <div class="uv-gekozen">
+      <div class="uv-gekozen-tekst">
+        <h2 class="uv-title" id="titel-{{ b.nummer }}">{{ b.titel }}</h2>
+        <p class="uv-lead">{{ b.kort }}</p>
+        <div class="uv-actions">
+          {%- if b.status == 'pre-order' %}
+          <a class="uv-btn" href="{{ b.pad }}">Pre-order voor €&nbsp;10</a>
+          {%- elif b.bestellink %}
+          <a class="uv-btn" href="{{ b.bestellink }}">Bestellen voor €&nbsp;10</a>
+          {%- endif %}
+          <a class="uv-btn uv-btn-secondary" href="{{ b.pad }}">Lees meer<span class="uv-verborgen"> over {{ b.titel }}</span></a>
+        </div>
+      </div>
+      <a class="uv-gekozen-kaft" href="{{ b.pad }}" tabindex="-1" aria-hidden="true">{{ uv.kaft(b) }}</a>
+      <div class="uv-gekozen-feiten">
+        {{ uv.gegevens(b, reeks.doel, true) }}
+        {%- if b.status == 'pre-order' %}{{ uv.meter(b, reeks.doel) }}{% endif %}
       </div>
     </div>
-    <a class="uv-poster-kaft" href="{{ b.pad }}" tabindex="-1" aria-hidden="true">{{ uv.kaft(b) }}</a>
-  </div>
-</section>
-{%- set verzamelt = false %}{% for boek in reeks.boeken %}{% if boek.status == 'pre-order' %}{% set verzamelt = true %}{% endif %}{% endfor %}
-<div class="wrap">
+  </section>
+  {%- endfor %}
   <section class="uv-section" aria-labelledby="verzamelen">
-    <div class="uv-section-head"><h2 class="uv-kop" id="verzamelen">{{ "Nu aan het verzamelen" if verzamelt else "Binnenkort" }}</h2><a class="uv-textlink" href="/reeks/">De hele reeks</a></div>
-    <div class="uv-grid uv-grid-5">
+    <div class="uv-section-head"><h2 class="uv-kop" id="verzamelen">{{ "Nu aan het verzamelen" if reeks.inPreorder else "Binnenkort" }}</h2><a class="uv-textlink" href="/reeks/">De hele reeks</a></div>
+    <div class="uv-grid uv-rij">
 {%- for boek in reeks.boeken | batch(5) | first %}
 {{ uv.item(boek, reeks.doel) }}
 {%- endfor %}
     </div>
   </section>
+  {%- if reeks.themas | length > 1 %}
   <section class="uv-section" aria-labelledby="verken">
     <div class="uv-section-head"><h2 class="uv-kop" id="verken">Op thema</h2><a class="uv-textlink" href="/verkennen/">Verkennen</a></div>
     {{ uv.themas(reeks.themas) }}
   </section>
+  {%- endif %}
 </div>

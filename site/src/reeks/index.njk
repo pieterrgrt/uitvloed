@@ -6,18 +6,22 @@ actief: De reeks
 permalink: /reeks/
 ---
 {% import "bouwstenen.njk" as uv %}
-<div class="wrap" style="padding-block: 48px 60px">
-  <h1 class="uv-pagetitle">De reeks</h1>
-  <p class="uv-sub">Elk boek kost € 10 en gaat naar de drukker zodra er genoeg reserveringen zijn.</p>
-  <div class="uv-filter">
-    <div class="uv-chips" role="group" aria-label="Toon boeken">
-      <button type="button" class="uv-chip" data-filter="alles" aria-pressed="true">Alles · {{ reeks.boeken | length }}</button>
-      <button type="button" class="uv-chip" data-filter="pre-order" aria-pressed="false">In pre-order</button>
-      <button type="button" class="uv-chip" data-filter="verschenen" aria-pressed="false">Verschenen</button>
-      <button type="button" class="uv-chip" data-filter="binnenkort" aria-pressed="false">Binnenkort</button>
-    </div>
-    <div class="uv-sort">Sorteer op <b>nummer ↓</b></div>
+{{ uv.kopveld("De reeks", "Elk boek kost € 10 en gaat naar de drukker zodra er genoeg reserveringen zijn.", "R") }}
+<div class="wrap uv-pagina">
+  {{ uv.geenPreorder(reeks) }}
+  {%- set filters = [] %}
+  {%- for f in [["pre-order", "In pre-order"], ["verschenen", "Verschenen"], ["binnenkort", "Binnenkort"], ["uitverkocht", "Uitverkocht"]] %}
+  {%- set aantal = reeks.boeken | metStatus(f[0]) | length %}
+  {%- if aantal %}{% set filters = (filters.push([f[0], f[1], aantal]), filters) %}{% endif %}
+  {%- endfor %}
+  {%- if filters | length > 1 %}
+  <div class="uv-chips" role="group" aria-label="Toon boeken">
+    <button type="button" class="uv-chip" data-filter="alles" aria-pressed="true">Alles · {{ reeks.boeken | length }}</button>
+    {%- for f in filters %}
+    <button type="button" class="uv-chip" data-filter="{{ f[0] }}" aria-pressed="false">{{ f[1] }} · {{ f[2] }}</button>
+    {%- endfor %}
   </div>
+  {%- endif %}
   <div class="uv-grid" id="catalogus">
 {%- for boek in reeks.boeken %}
 {{ uv.item(boek, reeks.doel) }}

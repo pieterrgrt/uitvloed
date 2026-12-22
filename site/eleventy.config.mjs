@@ -6,9 +6,12 @@ export default function (config) {
   config.addWatchTarget('reeks.json');
   config.addWatchTarget('reeks.mjs');
 
-  config.addGlobalData('slogan', 'Nederlandse klassiekers als pocket van € 10, gedrukt zodra 500 lezers een exemplaar hebben gereserveerd.');
+  config.addGlobalData('slogan', 'Nederlandse klassiekers als pocket van €\u00a010, gedrukt zodra 500 lezers een exemplaar hebben gereserveerd.');
   config.addGlobalData('bouwjaar', new Date().getFullYear());
   config.addGlobalData('site', { url: 'https://uitvloed.nl' });
+
+  // De boeken met één status, voor de tellingen in het filter.
+  config.addFilter('metStatus', (lijst, status) => lijst.filter((b) => b.status === status));
 
   // Na de build de omslagbeelden voor de og-tags schrijven.
   config.on('eleventy.after', async ({ dir }) => {
@@ -19,15 +22,6 @@ export default function (config) {
   config.addFilter('nr', (n) => '№ ' + String(n).padStart(2, '0'));
   config.addFilter('pct', (aantal, doel) => Math.min(100, Math.round((aantal / doel) * 100)));
   config.addFilter('nummer', (lijst, n) => lijst.find((b) => b.nummer === n));
-  // Marieke Vondel → MV (eerste en laatste naamdeel)
-  config.addFilter('initialen', (naam) => {
-    const delen = String(naam).trim().split(/\s+/);
-    return (delen[0][0] + (delen.length > 1 ? delen[delen.length - 1][0] : '')).toUpperCase();
-  });
-  // lengte van het langste woord: bepaalt hoe groot een titel kan zonder dat een woord buiten beeld valt
-  config.addFilter('langstewoord', (tekst) => Math.max(...String(tekst).split(/\s+/).map((w) => w.length)));
-  config.addFilter('woorden', (tekst) => String(tekst).split(/\s+/));
-
   return {
     dir: { input: 'src', includes: '_includes', data: '_data', output: '_site' },
     templateFormats: ['njk'],

@@ -5,8 +5,8 @@ beschrijving: Deze pagina bestaat niet.
 permalink: /404.html
 noindex: true
 ---
-<div class="wrap" style="padding-block: 48px 60px">
-  <h1 class="uv-pagetitle">Deze pagina bestaat niet</h1>
-  <p class="uv-sub">Het adres klopt niet, of de pagina is weggehaald.</p>
-  <a class="uv-textlink" href="/reeks/">naar de reeks →</a>
+{% import "bouwstenen.njk" as uv %}
+{{ uv.kopveld("Deze pagina bestaat niet", "Het adres klopt niet, of de pagina is weggehaald.", "?") }}
+<div class="wrap uv-pagina">
+  <a class="uv-btn" href="/reeks/">Naar de reeks</a>
 </div>

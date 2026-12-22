@@ -3,7 +3,9 @@
   "doel": 500,
   "themas": [
     {
+      "slug": "de-tachtigers",
       "titel": "De Tachtigers",
+      "letter": "T",
       "regel": "De vernieuwers rond De Nieuwe Gids, 1880–1895.",
       "kleur": "inktblauw"
     }
