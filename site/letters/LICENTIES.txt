@@ -1,0 +1,10 @@
+Lettertypes voor de deelbeelden (og.mjs).
+
+EB Garamond (Regular, Italic en Zwaar: vaste snedes uit het variabele bestand op gewicht 400, 400 en 800)
+Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
+SIL Open Font License 1.1, zie OFL.txt
+
+TeX Gyre Heros (Regular en Bold)
+GUST e-foundry, https://www.gust.org.pl/projects/e-foundry/tex-gyre
+GUST Font License, zie GUST-FONT-LICENSE.txt
+Vrije vervanger van Helvetica; staat hier in plaats van Univers.

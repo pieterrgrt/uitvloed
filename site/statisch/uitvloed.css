@@ -93,6 +93,8 @@ a:hover { text-decoration-thickness: 2px; }
 @media (min-width: 900px) { .uv-opening p { font-size: 24px; } }
 @media (scripting: enabled) { .uv-opening { opacity: 0; animation: uv-toon 0s 4s forwards; } }
 .is-getekend .uv-opening { opacity: 0; animation: none; }
+.is-gewoon .uv-opening { opacity: 1; animation: none; }
+@media (max-width: 380px) { .uv-opening p { font-size: 16px; line-height: 1.2; } }
 @keyframes uv-toon { to { opacity: 1; } }
 
 .uv-rug { margin: 0; padding: 0; border: 0; min-width: 0; background: var(--wijn); color: var(--goud-tekst); }

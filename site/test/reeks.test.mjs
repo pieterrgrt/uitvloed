@@ -25,6 +25,10 @@ test('thema zonder slug geeft een fout', (t) => {
   assert.throws(metReeks(t, { themas: [{ titel: 'Een' }] }, [boek(1)]), /geen slug/);
 });
 
+test('het uitgelichte boek heeft een opening nodig', (t) => {
+  assert.throws(metReeks(t, { uitgelicht: 1 }, [boek(1), boek(2, { opening: 'Er was' })]), /opening/);
+});
+
 test('een thema bevat precies de boeken met dat thema', (t) => {
   const reeks = metReeks(t, { themas: [{ slug: 'een', titel: 'Een' }] }, [boek(1, { thema: 'een' }), boek(2), boek(3, { thema: 'een', status: 'pre-order' })])();
   assert.deepEqual(reeks.themas[0].boeken.map((b) => b.nummer), [3, 1]);
