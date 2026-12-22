@@ -1,0 +1,23 @@
+{
+  "name": "uitvloed",
+  "short_name": "uitvloed",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "minimal-ui",
+  "lang": "nl",
+  "background_color": "#dd9a22",
+  "theme_color": "#dd9a22",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
