@@ -8,6 +8,7 @@ import {
   SITE_MAP, UITVOER_MAP, decodeer, doelBestand, leesPaginas, pngMaat, regelVan,
 } from './hulp.mjs';
 import { boekPad } from '../reeks.mjs';
+import { FONTS } from '../og.mjs';
 
 const SITE_URL = 'https://uitvloed.nl';
 const bouwOntbreekt = !existsSync(UITVOER_MAP) || !statSync(UITVOER_MAP).isDirectory();
@@ -245,4 +246,9 @@ test('themapagina toont alleen de boeken van dat thema', { skip: overslaan }, ()
 test('een bedrag breekt niet af na €', { skip: overslaan }, () => {
   const fout = paginas.filter((p) => /€ \d/.test(p.html)).map((p) => p.rel);
   assert.deepEqual(fout, []);
+});
+
+test('de letters van de deelbeelden staan in site/', () => {
+  // Buiten site/ zijn ze er bij de bouw op de server niet, en dan blijft de tekst in het beeld weg.
+  for (const f of FONTS) assert.ok(f.startsWith(SITE_MAP) && existsSync(f), `${f} ontbreekt`);
 });

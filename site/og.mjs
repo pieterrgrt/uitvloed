@@ -1,5 +1,5 @@
 // Maakt de omslagbeelden (1200×630) voor de voorpagina en elke boekpagina.
-// De kaft links is dezelfde vorm als op de site; de kleur komt uit uitvloed.css.
+// De kleuren komen uit uitvloed.css, de letters uit letters/.
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
@@ -8,14 +8,13 @@ import { laadReeks } from './reeks.mjs';
 
 const HIER = fileURLToPath(new URL('.', import.meta.url));
 const CSS = join(HIER, 'statisch/uitvloed.css');
-const LETTERS = join(HIER, '../sjablonen/letters');
-const FONT_REGULAR = join(LETTERS, 'texgyreheros-regular.otf');
-const FONT_BOLD = join(LETTERS, 'texgyreheros-bold.otf');
-
-const PAPER = '#e3e2de';
-const INK = '#121211';
-const MUTED = '#55544f';
-const ONREEKS = '#f6f2e9';
+// Eigen kopie binnen site/: bij de bouw op de server zijn er geen andere mappen.
+const LETTERS = join(HIER, 'letters');
+export const FONTS = ['texgyreheros-regular.otf', 'texgyreheros-bold.otf', 'EBGaramond-Regular.ttf', 'EBGaramond-Italic.ttf', 'EBGaramond-ItalicExtraBold.ttf']
+  .map((f) => join(LETTERS, f));
+const SANS = 'TeX Gyre Heros';
+const SERIF = 'EB Garamond';
+const ZWAAR = 'EB Garamond Zwaar';
 
 // Zoekt de kleur (bijv. reeks-07) op in de stylesheet en volgt var(--…).
 export async function leesKleuren() {
@@ -53,51 +52,66 @@ export function afbreken(tekst, breedte, maxRegels = Infinity) {
   return regels;
 }
 
-export function maakSvg(boek, kleur) {
-  const titelKaft = afbreken(boek.titel, 16);
-  const titelRechts = afbreken(boek.titel, 22, 4);
-  const nummer = '№ ' + String(boek.nummer).padStart(2, '0');
-  const jaarNummer = `${boek.jaar} · ${nummer}`;
-  const font = 'TeX Gyre Heros, sans-serif';
-
-  const kaftTitel = titelKaft.map((regel, i) =>
-    `<text x="300" y="${196 + i * 44}" text-anchor="middle" font-family="${font}" font-size="40" fill="${ONREEKS}">${ontsnap(regel)}</text>`).join('\n  ');
-  const kaftAuteur = `<text x="300" y="531" text-anchor="middle" font-family="${font}" font-size="22" font-weight="700" fill="${ONREEKS}">${ontsnap(boek.auteur)}</text>`;
-
-  const eersteRegel = 200;
-  const rechtsTitel = titelRechts.map((regel, i) =>
-    `<text x="540" y="${eersteRegel + i * 61.6}" font-family="${font}" font-size="56" letter-spacing="-2.24" fill="${INK}">${ontsnap(regel)}</text>`).join('\n  ');
-  const auteurY = eersteRegel + (titelRechts.length - 1) * 61.6 + 74;
-  const rechtsAuteur = `<text x="540" y="${auteurY}" font-family="${font}" font-size="28" fill="${MUTED}">${ontsnap(boek.auteur)}</text>`;
-  const rechtsJaar = `<text x="540" y="${auteurY + 48}" font-family="${font}" font-size="22" fill="${MUTED}">${ontsnap(jaarNummer)}</text>`;
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="${PAPER}"/>
-  <rect x="120" y="63" width="360" height="504" fill="${kleur}"/>
-  <text x="142" y="95" font-family="${font}" font-size="22" font-weight="700" fill="${ONREEKS}">uitvloed</text>
-  <text x="458" y="95" text-anchor="end" font-family="${font}" font-size="22" font-weight="700" fill="${ONREEKS}">${nummer}</text>
-  ${kaftTitel}
-  ${kaftAuteur}
-  ${rechtsTitel}
-  ${rechtsAuteur}
-  ${rechtsJaar}
+// Eén regel tekst op het beeld.
+const regel = (x, y, corps, kleur, tekst, extra = '') =>
+  `<text x="${x}" y="${y}" font-size="${corps}" fill="${kleur}" ${extra}>${ontsnap(tekst)}</text>`;
+const sans = (dik = true) => `font-family="${SANS}"${dik ? ' font-weight="700"' : ''}`;
+const veld = (k, inhoud) => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="${k('goud')}"/>
+${inhoud.join('\n')}
 </svg>`;
+const grote = (k, letter, x, y, corps) =>
+  regel(x, y, corps, k('goud-licht'), letter, `font-family="${ZWAAR}" font-style="italic" text-anchor="middle"`);
+
+// Een boek: de kaft links, zoals op de site, en rechts de titel over de beginletter.
+export function maakSvg(boek, tokens) {
+  const k = (naam) => kleurcode(tokens, naam);
+  const nummer = '№ ' + String(boek.nummer).padStart(2, '0');
+  const kaftTitel = afbreken(boek.titel, 18);
+  const titel = afbreken(boek.titel, 12, 4);
+  const corps = Math.min(104, 610 / (Math.max(...titel.map((r) => r.length)) * 0.52), 380 / titel.length);
+  const onder = 500;
+  return veld(k, [
+    grote(k, boek.letter ?? boek.titel[0], 930, 610, 720),
+    `<rect x="90" y="70" width="348" height="490" fill="${k('cover')}"/><rect x="90" y="70" width="348" height="47" fill="${k(boek.kleur)}"/>`,
+    `<rect x="438" y="72" width="6" height="488" fill="${k('page')}"/>`,
+    regel(111, 100, 19, k('on-reeks'), 'uitvloed', sans()),
+    regel(417, 100, 19, k('on-reeks'), nummer, `${sans()} text-anchor="end"`),
+    `<rect x="238" y="162" width="52" height="2" fill="${k(boek.kleur)}"/>`,
+    ...kaftTitel.map((r, i) => regel(264, 220 + i * 43, 38, k('cover-ink'), r, `font-family="${SERIF}" font-style="italic" text-anchor="middle"`)),
+    regel(264, 522, 16, k('cover-ink'), boek.auteur.toUpperCase(), `${sans()} letter-spacing="1.3" text-anchor="middle"`),
+    ...titel.map((r, i) => regel(510, onder - 62 - (titel.length - 1 - i) * corps * 0.9, corps, k('wijn'), r, `${sans()} letter-spacing="${-corps * 0.055}"`)),
+    regel(512, onder, 40, k('wijn'), boek.auteur, `font-family="${SERIF}"`),
+    regel(512, onder + 50, 26, k('wijn'), `${boek.jaar} · ${nummer}`, sans()),
+  ]);
 }
 
-export async function maakPng(boek, tokens) {
-  const svg = maakSvg(boek, kleurcode(tokens, boek.kleur));
+// De voorpagina: het woordmerk over de beginletter, met de titels in de rug.
+export function maakIndexSvg(boeken, uitgelicht, tokens) {
+  const k = (naam) => kleurcode(tokens, naam);
+  const rug = boeken.filter((b) => b.opening).sort((a, b) => a.nummer - b.nummer).slice(0, 3);
+  const breed = 1200 / rug.length;
+  return veld(k, [
+    grote(k, uitgelicht.letter ?? uitgelicht.titel[0], 740, 470, 700),
+    regel(52, 440, 300, k('wijn'), 'uitvloed', `${sans()} letter-spacing="-18"`),
+    `<rect y="490" width="1200" height="140" fill="${k('wijn')}"/>`,
+    ...rug.flatMap((b, i) => [
+      i ? `<rect x="${i * breed}" y="490" width="1" height="140" fill="${k('wijn-lijn')}"/>` : '',
+      regel(i * breed + 60, 556, 42, k('goud-tekst'), b.titel, `font-family="${SERIF}" font-style="italic" letter-spacing="-0.8"`),
+      regel(i * breed + 60, 594, 25, k('goud-tekst'), b.auteur, `font-family="${SERIF}"`),
+    ]),
+  ]);
+}
+
+export function maakPng(svg) {
   const resvg = new Resvg(svg, {
     fitTo: { mode: 'width', value: 1200 },
-    font: {
-      fontFiles: [FONT_REGULAR, FONT_BOLD],
-      loadSystemFonts: false,
-      defaultFontFamily: 'TeX Gyre Heros',
-    },
+    font: { fontFiles: FONTS, loadSystemFonts: false, defaultFontFamily: SANS },
   });
   return resvg.render().asPng();
 }
 
-// Schrijft _site/og/<nummer>.png voor elk boek en _site/og/index.png voor het uitgelichte boek.
+// Schrijft _site/og/<nummer>.png voor elk boek en _site/og/index.png voor de voorpagina.
 export async function bouwOg(uitvoerMap = '_site') {
   const map = resolve(HIER, uitvoerMap, 'og');
   await mkdir(map, { recursive: true });
@@ -106,11 +120,11 @@ export async function bouwOg(uitvoerMap = '_site') {
   const reeks = laadReeks();
   const tokens = await leesKleuren();
   for (const boek of reeks.boeken) {
-    await writeFile(join(map, `${boek.nummer}.png`), await maakPng(boek, tokens));
+    await writeFile(join(map, `${boek.nummer}.png`), maakPng(maakSvg(boek, tokens)));
   }
   const uitgelicht = reeks.boeken.find((b) => b.nummer === reeks.uitgelicht);
   if (uitgelicht) {
-    await writeFile(join(map, 'index.png'), await maakPng(uitgelicht, tokens));
+    await writeFile(join(map, 'index.png'), maakPng(maakIndexSvg(reeks.boeken, uitgelicht, tokens)));
   }
   return reeks;
 }

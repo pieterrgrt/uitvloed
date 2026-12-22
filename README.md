@@ -23,7 +23,7 @@ Wat waar staat:
 | `site/src/` | sjablonen: `_includes/basis.njk` (kop en voet), `_includes/bouwstenen.njk` (kopveld, kaft, gegevens, vraagmeter, catalogusitem), `index.njk`, `reeks/index.njk` (catalogus), `reeks/boek.njk` (boekpagina) |
 | `site/statisch/` | vaste bestanden (stylesheet, scripts, letters), komen ongewijzigd in de site |
 | `site/statisch/openingen/` | de eerste bladzijden van elk boek, voor de hoofdpagina; `node openingen.mjs` in `site/` maakt ze uit `boeken/<titel>/tekst.txt` |
-| `site/og.mjs` | maakt bij de build de omslagbeelden van 1200×630 voor de og-tags (`_site/og/`) |
+| `site/og.mjs` | maakt bij de build de omslagbeelden van 1200×630 voor de og-tags (`_site/og/`); de letters daarvoor staan in `site/letters/` |
 
 **Een boek toevoegen:** kopieer een bestand in `site/boeken/`, geef het het volgende nummer en pas de velden aan. De bestandsnaam is vrij, maar houd `<nr>-<titel>.json` aan zodat de map op volgorde staat. Het adres van de boekpagina volgt uit nummer en titel.
 
