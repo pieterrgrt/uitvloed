@@ -45,6 +45,8 @@ Klopt er iets niet (veld vergeten, nummer dubbel, onbekende status), dan stopt d
 
 Van brontekst naar drukklare PDF's. Eenmalig: `pip install -r gereedschap/requirements.txt` (Typst, pypdf en de overige Python-pakketten; de lettertypes staan in `sjablonen/letters/`). Alles in één keer, zonder stap 3: `python3 gereedschap/maak.py boeken/<titel>`; het slaat ophalen en opschonen over als `bron.txt` of `tekst.txt` al bestaan.
 
+Na een wijziging aan `sjablonen/` of `bouw.py`: `python3 gereedschap/regressie.py` zet de drie echte boeken in een tijdelijke kopie en vergelijkt paginatal, rugdikte en omslagmaat met `gereedschap/verwacht-gegevens.json` (exitcode 1 met een tabel bij een afwijking; duurt even, daarom niet in `unittest discover`). Is de verschuiving bedoeld, dan legt `--bijwerken` de nieuwe waarden vast.
+
 Overzicht van alle boeken en hoe ver ze zijn: `python3 gereedschap/stand.py`; met `--json` komen dezelfde gegevens als JSON, met `--schrijf` schrijft het de tabel naar `boeken/STAND.md`.
 
 1. **Brontekst ophalen.** Maak `boeken/<titel>/boek.json` met titel, auteur, nummer, kleur, `sterfjaar` en de bron: het e-booknummer als `gutenberg` (zie `boeken/max-havelaar/`) of de titel-id van DBNL als `dbnl` (bijv. `wolf016hist01`, uit het adres van de titelpagina). `python3 gereedschap/ophalen.py boeken/<titel>` downloadt de tekst en schrijft `bron.txt` en `herkomst.json`. Klopt de auteur niet met boek.json, dan stopt het.

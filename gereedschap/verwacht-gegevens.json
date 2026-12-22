@@ -1,0 +1,26 @@
+{
+  "max-havelaar": {
+    "paginas": 520,
+    "rug_mm": 26.0,
+    "omslag_mm": [
+      242.0,
+      154
+    ]
+  },
+  "de-kleine-johannes": {
+    "paginas": 172,
+    "rug_mm": 8.6,
+    "omslag_mm": [
+      224.6,
+      154
+    ]
+  },
+  "eline-vere": {
+    "paginas": 772,
+    "rug_mm": 38.6,
+    "omslag_mm": [
+      254.6,
+      154
+    ]
+  }
+}
