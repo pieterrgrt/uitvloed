@@ -1,0 +1,15 @@
+{
+  "nummer": 13,
+  "titel": "Eva",
+  "auteur": "Carry van Bruggen",
+  "kleur": "reeks-04",
+  "dbnl": "brug004eva_01",
+  "sterfjaar": 1932,
+  "oorspronkelijk": "Eerste druk: Amsterdam, Em. Querido's Uitgevers-Mij., 1927.",
+  "vervangen": [
+    [
+      "Johannnes Viator",
+      "Johannes Viator"
+    ]
+  ]
+}
