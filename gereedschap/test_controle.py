@@ -10,7 +10,7 @@ from unittest.mock import Mock
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DictionaryObject, NameObject
 
-from controle import (MM, binnenwerk, lettertypes, omslag, paginagegevens, rechten,
+from controle import (MM, binnenwerk, consistentie, lettertypes, omslag, paginagegevens, rechten,
                       schrijf_nalezen, tekst, verdacht, zetkwaliteit)
 
 
@@ -316,3 +316,48 @@ class Verdacht(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Consistentie(unittest.TestCase):
+    def maak(self, boeken, sites):
+        """Tijdelijke repo met boeken/<map>/boek.json en site/boeken/<bestand>.json."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / "site" / "boeken").mkdir(parents=True)
+        for naam, data in boeken.items():
+            (root / "boeken" / naam).mkdir(parents=True)
+            (root / "boeken" / naam / "boek.json").write_text(json.dumps(data), "utf-8")
+        for naam, data in sites.items():
+            (root / "site" / "boeken" / naam).write_text(json.dumps(data), "utf-8")
+        return root
+
+    BOEK = {"nummer": 1, "titel": "A", "auteur": "X", "kleur": "reeks-01"}
+
+    def test_gelijk(self):
+        root = self.maak({"a": self.BOEK}, {"1-a.json": {**self.BOEK, "jaar": 1900, "status": "binnenkort"}})
+        self.assertEqual(tekens(consistentie(root / "boeken" / "a")), ["✓"])
+
+    def test_titel_anders(self):
+        root = self.maak({"a": self.BOEK}, {"1-a.json": {**self.BOEK, "titel": "B"}})
+        self.assertEqual(tekens(consistentie(root / "boeken" / "a")), ["✗"])
+
+    def test_kleur_anders(self):
+        root = self.maak({"a": self.BOEK}, {"1-a.json": {**self.BOEK, "kleur": "reeks-02"}})
+        self.assertEqual(tekens(consistentie(root / "boeken" / "a")), ["✗"])
+
+    def test_nummer_dubbel(self):
+        root = self.maak({"a": self.BOEK, "b": {**self.BOEK, "titel": "B"}}, {"1-a.json": self.BOEK})
+        self.assertIn("✗", tekens(consistentie(root / "boeken" / "a")))
+        root = self.maak({"a": self.BOEK}, {"1-a.json": self.BOEK, "1-b.json": self.BOEK})
+        self.assertIn("✗", tekens(consistentie(root / "boeken" / "a")))
+
+    def test_ontbrekend_sitebestand(self):
+        root = self.maak({"a": self.BOEK}, {})
+        self.assertEqual(tekens(consistentie(root / "boeken" / "a")), ["!"])
+        root = self.maak({"a": {**self.BOEK, "status": "binnenkort"}}, {})
+        self.assertEqual(tekens(consistentie(root / "boeken" / "a")), ["✗"])
+
+    def test_proefmap_wordt_overgeslagen(self):
+        root = self.maak({"_proef": self.BOEK}, {})
+        self.assertEqual(consistentie(root / "boeken" / "_proef"), [])
