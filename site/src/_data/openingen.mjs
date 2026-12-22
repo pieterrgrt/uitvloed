@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { laadReeks } from '../../reeks.mjs';
 import { openingPad } from '../../openingen.mjs';
 
-const ZICHTBAAR = 650;
+const ZICHTBAAR = 560;
 
 export default () => laadReeks().boeken.filter((b) => b.opening).reverse().map((b) => {
   const tekst = readFileSync(openingPad(b.nummer), 'utf8');

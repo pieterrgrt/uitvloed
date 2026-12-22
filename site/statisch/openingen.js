@@ -5,9 +5,9 @@
   var vlak = document.querySelector('[data-stroom]');
   var canvas = vlak && vlak.querySelector('canvas');
   var g = canvas && canvas.getContext('2d');
-  if (!g || !window.fetch || !document.fonts) return;
-
   var knoppen = Array.prototype.slice.call(document.querySelectorAll('.uv-rug input'));
+  if (!g || !knoppen.length || !window.fetch || !document.fonts) return;
+
   var stil = matchMedia('(prefers-reduced-motion: reduce)');
   var stijl = getComputedStyle(document.documentElement);
   var INKT = stijl.getPropertyValue('--wijn').trim();
@@ -146,6 +146,7 @@
       cancelAnimationFrame(beeld);
       var terug = nu;
       nu = zet(tekst, knop.dataset.letter);
+      vlak.classList.remove('is-gewoon');
       vlak.classList.add('is-getekend');
       breedte = canvas.clientWidth;
       if (direct || stil.matches) return stop();
@@ -167,6 +168,7 @@
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, canvas.width, canvas.height);
       vlak.classList.remove('is-getekend');
+      vlak.classList.add('is-gewoon');
     });
   }
 

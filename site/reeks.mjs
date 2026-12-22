@@ -33,6 +33,9 @@ export function laadReeks(map = HIER) {
   if (reeks.uitgelicht !== undefined && !boeken.some((b) => b.nummer === reeks.uitgelicht)) {
     throw new Error(`reeks.json: uitgelicht boek ${reeks.uitgelicht} staat niet in boeken/.`);
   }
+  if (boeken.some((b) => b.opening) && !boeken.some((b) => b.opening && b.nummer === reeks.uitgelicht)) {
+    throw new Error('reeks.json: het uitgelichte boek heeft een `opening` nodig; het staat als eerste op de hoofdpagina.');
+  }
   return {
     ...reeks,
     boeken,
