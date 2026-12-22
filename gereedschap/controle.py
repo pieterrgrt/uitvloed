@@ -193,8 +193,17 @@ def verdacht(inhoud):
                     fragment(inhoud, m.start(), m.end(), 15)))
 
     # Alinea met ongelijke aantallen ‘ en ’.
+    # Vers: een rede loopt vaak door over de strofen heen; opeenvolgende
+    # blokken met "> " tellen daarom als één alinea.
     positie = 0
+    alineas = []
     for alinea in inhoud.split("\n\n"):
+        if alineas and alinea.startswith("> ") and alineas[-1][1].startswith("> "):
+            alineas[-1] = (alineas[-1][0], alineas[-1][1] + "\n\n" + alinea)
+        else:
+            alineas.append((positie, alinea))
+        positie += len(alinea) + 2
+    for positie, alinea in alineas:
         if not is_toneel(alinea):
             openingen, sluitingen = tel_aanhalingstekens(alinea)
             if openingen != sluitingen:
@@ -202,7 +211,6 @@ def verdacht(inhoud):
                 if zonder[0] != zonder[1]:
                     uit.append((regelnummer(inhoud, positie), "aanhalingsteken sluit niet",
                                 fragment(alinea, 0, min(len(alinea), 45), 0)))
-        positie += len(alinea) + 2
 
     # Los streepje dat aan een woord vastzit (zagen -muren).
     for m in re.finditer(r"(?:^|\s)-([A-Za-zÀ-ÿ]\w*)", inhoud):
