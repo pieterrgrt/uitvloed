@@ -475,9 +475,55 @@ def zetkwaliteit(pdf):
     return meldingen
 
 
+def lees_json(pad):
+    try:
+        return json.loads(pad.read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def dubbele_nummers(gegevens_per_naam, soort):
+    """Meldt elk nummer dat bij meer dan één map of bestand hoort."""
+    per_nummer = collections.defaultdict(list)
+    for naam, data in gegevens_per_naam.items():
+        if isinstance(data, dict) and "nummer" in data:
+            per_nummer[data["nummer"]].append(naam)
+    return [fout(f"nummer {nummer} staat in meerdere {soort}: {', '.join(sorted(namen))}")
+            for nummer, namen in sorted(per_nummer.items()) if len(namen) > 1]
+
+
+def consistentie(map_):
+    """Boekmap (boeken/<titel>/boek.json) en sitebestand (site/boeken/<nr>-<titel>.json) moeten overeenkomen."""
+    boeken = map_.parent
+    sitemap = boeken.parent / "site" / "boeken"
+    if not sitemap.is_dir():
+        return []
+    sitebestanden = {p.name: lees_json(p) for p in sorted(sitemap.glob("*.json"))}
+    boekmappen = {m.name: lees_json(m / "boek.json") for m in sorted(boeken.iterdir())
+                  if m.is_dir() and not m.name.startswith("_") and (m / "boek.json").exists()}
+    meldingen = dubbele_nummers(boekmappen, "boekmappen") + dubbele_nummers(sitebestanden, "sitebestanden")
+    if map_.name.startswith("_"):
+        return meldingen
+    boek = lees_json(map_ / "boek.json") or {}
+    if "nummer" not in boek:
+        return meldingen
+    site = next((d for d in sitebestanden.values() if isinstance(d, dict) and d.get("nummer") == boek["nummer"]), None)
+    if site is None:
+        if boek.get("status") is not None:
+            return meldingen + [fout(f"sitegegevens: geen sitebestand met nummer {boek['nummer']}")]
+        return meldingen + [waarschuwing(f"sitegegevens: geen sitebestand met nummer {boek['nummer']}")]
+    verschillen = [f"{veld}: boek {boek.get(veld)!r}, site {site.get(veld)!r}"
+                   for veld in ("titel", "auteur", "kleur") if boek.get(veld) != site.get(veld)]
+    for verschil in verschillen:
+        meldingen.append(fout(f"sitegegevens komen niet overeen ({verschil})"))
+    if not verschillen:
+        meldingen.append(goed("sitegegevens komen overeen met de boekmap"))
+    return meldingen
+
+
 def controleer(map_):
     boek = gegevens(map_)
-    meldingen = rechten(boek)
+    meldingen = rechten(boek) + consistentie(map_)
     uit = map_ / "uit"
     pdfs = {naam: uit / f"{naam}.pdf" for naam in ("binnenwerk", "omslag")}
     for naam, pad in pdfs.items():
