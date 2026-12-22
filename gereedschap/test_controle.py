@@ -286,6 +286,13 @@ class Verdacht(unittest.TestCase):
         self.assertNotIn("aanhalingsteken sluit niet",
                          soorten("De trap op, ‘tgeen hem goed deed, en na ‘et eerste perron.\n"))
 
+    def test_aanhalingsteken_rede_over_strofen(self):
+        # Een rede in een gedicht mag over de strofegrens doorlopen.
+        vers = "> Hij zei: ‘Kom mee,\n> de zon is op.\n\n> Het is al laat.’ Toen ging hij.\n"
+        self.assertNotIn("aanhalingsteken sluit niet", soorten(vers))
+        open_vers = "> Hij zei: ‘Kom mee,\n\n> de zon is op.\n"
+        self.assertIn("aanhalingsteken sluit niet", soorten(open_vers))
+
     def test_los_streepje_aan_woord(self):
         self.assertIn("los streepje aan woord", soorten("zwart zagen -muren en bodem.\n"))
         self.assertNotIn("los streepje aan woord", soorten("een lepel en -vork.\n"))
