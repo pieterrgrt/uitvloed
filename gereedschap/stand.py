@@ -97,10 +97,18 @@ def stand_van(map_):
     return stand
 
 
+def heeft_boek_json(map_):
+    """Of map_ een boek.json heeft; een map die niet te lezen is telt als zonder."""
+    try:
+        return (map_ / "boek.json").exists()
+    except OSError:
+        return False
+
+
 def overzicht(map_):
     """De stand van alle boeken in map_, op nummer en anders op mapnaam gesorteerd."""
-    mappen = sorted(p for p in map_.iterdir()
-                    if p.is_dir() and not p.name.startswith("_") and (p / "boek.json").exists())
+    mappen = sorted(p for p in map_.iterdir() if p.is_dir() and not p.name.startswith("_")
+                    and heeft_boek_json(p))
     standen = [stand_van(map_) for map_ in mappen]
     oneindig = float("inf")
     return sorted(standen, key=lambda s: (s["nummer"] if isinstance(s["nummer"], int) else oneindig,

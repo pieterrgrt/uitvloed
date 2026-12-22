@@ -8,6 +8,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, NameObject
 
 from controle import MM
 import stand
@@ -23,7 +24,11 @@ def maak_pdf(pad, *maten):
     """Een PDF met lege pagina's van de gegeven maten in mm."""
     schrijver = PdfWriter()
     for breedte, hoogte in maten:
-        schrijver.add_blank_page(breedte * MM, hoogte * MM)
+        pagina = schrijver.add_blank_page(breedte * MM, hoogte * MM)
+        # Zonder /Contents faalt tekstuittreking in pypdf 6.1.3 (de versie van de CI).
+        inhoud = DecodedStreamObject()
+        inhoud.set_data(b" ")
+        pagina[NameObject("/Contents")] = schrijver._add_object(inhoud)
     pad.parent.mkdir(parents=True, exist_ok=True)
     with pad.open("wb") as bestand:
         schrijver.write(bestand)
