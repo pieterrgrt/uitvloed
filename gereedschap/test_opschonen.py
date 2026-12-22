@@ -202,6 +202,17 @@ class Opschonen(unittest.TestCase):
         with self.assertRaises(ValueError):
             schoon("Tekst.\n", vervangen=[["alleen één"]])
 
+    def test_toneel_uit_gutenberg(self):
+        ruw = ("EERSTE BEDRIJF.\n\nEen kamer. Middag.\n\nEERSTE TOONEEL.\n\nAnna. Piet.\n\n"
+               "ANNA (kijkt op). Dag Piet!\n\nPIET... Dag.\n\nDE BODE, ANNA. Hallo.\n")
+        self.assertEqual(
+            schoon(ruw, toneel=True),
+            "# Eerste bedrijf\n\n(Een kamer. Middag.)\n\n## Eerste tooneel\n\n(Anna. Piet.)\n\n"
+            "@Anna: (kijkt op) Dag Piet!\n\n@Piet: ... Dag.\n\n@De bode, Anna: Hallo.\n")
+
+    def test_toneel_alleen_met_instelling(self):
+        self.assertNotIn("@", schoon("ANNA. Dag Piet!\n"))
+
 
 if __name__ == "__main__":
     unittest.main()

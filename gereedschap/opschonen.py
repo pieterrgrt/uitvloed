@@ -57,6 +57,39 @@ OPENT_NA = " \t\n([—–-"
 AFKAPPING = re.compile(r"'(?=(?:t|k|s|n|m|r|ns)\b)")
 
 
+# Toneel zoals Gutenberg het zet: "KNIERTJE (regie). tekst", "DAANTJE... tekst", "EERSTE BEDRIJF.",
+# "TWEEDE TOONEEL." en daaronder de optredende personen ("Cobus. Clémentine.").
+HOOFDLETTERS = "A-ZÀ-ÖØ-Þ"
+BEDRIJFSKOP = re.compile(rf"^([{HOOFDLETTERS} ]+) (BEDRIJF|TOONEEL)\.$")
+SPREKER = re.compile(rf"^([{HOOFDLETTERS}][{HOOFDLETTERS}’, ]*[{HOOFDLETTERS}])(?:\s*(\([^()]*\)))?(\.{{3}}|\.|:)?(?:\s+(.*))?$", re.S)
+
+
+def toneel_omzetten(alineas, verslag):
+    """Zet Gutenberg-toneel om naar `@Naam: tekst`, `# Bedrijf`, `## Toneel` en regieaanwijzingen."""
+    uit, na_kop = [], False
+    for soort, t in alineas:
+        kop = BEDRIJFSKOP.match(t) if soort == "tekst" else None
+        if kop:
+            uit.append(("kop" if kop.group(2) == "BEDRIJF" else "onderkop", t[:-1].capitalize()))
+            verslag["bedrijven en tonelen"] += 1
+            na_kop = True
+            continue
+        spreker = SPREKER.match(t) if soort == "tekst" else None
+        if spreker and (spreker.group(2) or spreker.group(3)) and not t.startswith("DRAMATIS"):
+            naam, regie, punt, tekst = spreker.groups()
+            tekst = ((regie + " ") if regie else "") + (("... " if punt == "..." else "") + (tekst or "")).strip()
+            uit.append(("replica", f"@{", ".join(n.strip().capitalize() for n in naam.split(","))}: {tekst.strip()}"))
+            verslag["replieken"] += 1
+        elif soort == "tekst" and na_kop and not t.startswith("("):
+            # Decor of optredende personen direct onder een kop: een regieaanwijzing.
+            uit.append(("regie", f"({t})"))
+            verslag["regieaanwijzingen"] += 1
+        else:
+            uit.append((soort, t))
+        na_kop = False
+    return uit
+
+
 def lees_instellingen(map_):
     pad = map_ / "boek.json"
     return json.loads(pad.read_text("utf-8")) if pad.exists() else {}
@@ -252,6 +285,8 @@ def opschonen(ruw, instellingen=None):
         else:
             alineas.append(("tekst", zin))
 
+    if instellingen.get("toneel"):
+        alineas = toneel_omzetten(alineas, verslag)
     uit = []
     for soort, t in alineas:
         if soort == "kop":

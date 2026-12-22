@@ -96,6 +96,7 @@ Instellingen in `boek.json`:
 | `dbnl` | titel-id bij DBNL, voor `ophalen.py` (in plaats van `gutenberg`) |
 | `weglaten`, `behouden` | bij DBNL: lijsten met letterlijke koppen van onderdelen die niet van de auteur zijn en eruit moeten, of die wel van de auteur zijn en blijven |
 | `bronvermelding` | regel in het colofon over de herkomst van de tekst; bij DBNL standaard „Geraadpleegd via DBNL (KB, nationale bibliotheek).” |
+| `toneel` | `true` zet toneel uit Gutenberg (`NAAM (regie). tekst`, `EERSTE BEDRIJF.`, `EERSTE TOONEEL.`) om naar `@Naam: tekst`, `# Bedrijf` en `## Toneel`; decor en optredende personen onder een kop worden een regieaanwijzing |
 | `hoofdstukpatroon` | reguliere expressie voor hoofdstukkoppen in de bron |
 | `onderkoppatroon` | reguliere expressie voor onderkoppen binnen een hoofdstuk (`## `) |
 | `streepjes`, `aanhalingstekens_krullen`, `citaten` | `false` zet het omzetten van `--` en losse streepjes, het krullen van aanhalingstekens of het herkennen van citaten uit |
