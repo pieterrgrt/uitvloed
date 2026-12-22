@@ -1,0 +1,19 @@
+{
+  "nummer": 14,
+  "titel": "Een nagelaten bekentenis",
+  "auteur": "Marcellus Emants",
+  "kleur": "reeks-05",
+  "dbnl": "eman001nage01",
+  "sterfjaar": 1923,
+  "oorspronkelijk": "Eerste druk: Amsterdam, Van Holkema & Warendorf, 1894.",
+  "vervangen": [
+    [
+      "hardnek. kige",
+      "hardnekkige"
+    ],
+    [
+      "onbenulllige",
+      "onbenullige"
+    ]
+  ]
+}
