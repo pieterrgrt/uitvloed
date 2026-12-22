@@ -6,8 +6,7 @@ actief: Verkennen
 permalink: /verkennen/
 ---
 {% import "bouwstenen.njk" as uv %}
-<div class="wrap" style="padding-block: 48px 60px">
-  <h1 class="uv-pagetitle">Verkennen</h1>
-  <p class="uv-sub">De boeken uit de reeks, per thema.</p>
+{{ uv.kopveld("Verkennen", "De boeken uit de reeks, per thema.") }}
+<div class="wrap uv-pagina">
   {{ uv.themas(reeks.themas) }}
 </div>

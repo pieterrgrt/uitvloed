@@ -235,3 +235,14 @@ test('sitemap, boeken en og-afbeeldingen van de gebouwde site', { skip: overslaa
   ];
   assert.equal(fouten.length, 0, `\n${fouten.join('\n')}`);
 });
+
+test('themapagina toont alleen de boeken van dat thema', { skip: overslaan }, () => {
+  const html = readFileSync(join(UITVOER_MAP, 'verkennen', 'de-tachtigers', 'index.html'), 'utf8');
+  assert.ok(html.includes('href="/reeks/11-de-kleine-johannes/"'));
+  assert.ok(!html.includes('/reeks/12-eline-vere/'));
+});
+
+test('een bedrag breekt niet af na €', { skip: overslaan }, () => {
+  const fout = paginas.filter((p) => /€ \d/.test(p.html)).map((p) => p.rel);
+  assert.deepEqual(fout, []);
+});

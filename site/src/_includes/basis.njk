@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e3e2de">
+<meta name="theme-color" content="#dd9a22">
 <title>{{ titel }}</title>
 <meta name="description" content="{{ beschrijving or slogan }}">
 <link rel="canonical" href="{{ site.url }}{{ page.url }}">
 {%- if ogbeeld %}
-{%- set ogboek = b if b else reeks.boeken | nummer(reeks.uitgelicht) %}
 <meta property="og:type" content="{{ 'book' if b else 'website' }}">
 <meta property="og:site_name" content="uitvloed">
 <meta property="og:locale" content="nl_NL">
@@ -18,7 +17,7 @@
 <meta property="og:image" content="{{ ogbeeld }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Kaft van {{ ogboek.titel }} door {{ ogboek.auteur }}">
+<meta property="og:image:alt" content="{% if b %}Kaft van {{ b.titel }} door {{ b.auteur }}{% else %}uitvloed, met de titels uit de reeks{% endif %}">
 <meta name="twitter:card" content="summary_large_image">
 {%- endif %}
 {%- if noindex %}
@@ -27,23 +26,28 @@
 {%- if jsonld %}
 <script type="application/ld+json">{{ jsonld | safe }}</script>
 {%- endif %}
-<link rel="preload" href="/letters/texgyreheros-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/letters/texgyreheros-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/letters/eb-garamond-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/uitvloed.css">
 <script src="/uitvloed.js" defer></script>
+{%- if script %}
+<script src="{{ script }}" defer></script>
+{%- endif %}
 </head>
 <body>
 <a class="skip" href="#inhoud">Naar de inhoud</a>
 <header class="uv-nav">
   <div class="wrap uv-nav-in">
-    <a class="uv-wordmark" href="/">uitvloed</a>
+    {%- set merk = "h1" if page.url == "/" else "div" %}
+    <{{ merk }} class="uv-wordmark"><a href="/">uitvloed</a></{{ merk }}>
     <nav class="uv-nav-links" aria-label="Hoofdmenu">
       {%- for link in [["/", "Vandaag"], ["/reeks/", "De reeks"], ["/verkennen/", "Verkennen"], ["/over/", "Over uitvloed"]] %}
       <a href="{{ link[0] }}"{% if actief == link[1] %} aria-current="page"{% endif %}>{{ link[1] }}</a>
       {%- endfor %}
     </nav>
-    <a class="uv-btn uv-btn-sm" href="/account/" data-account>Aanmelden</a>
+    <a class="uv-nav-account" href="/account/" data-account>Aanmelden</a>
   </div>
 </header>
 <main id="inhoud">
@@ -61,7 +65,7 @@
     </nav>
     <span class="uv-footer-meta">© {{ bouwjaar }}</span>
   </div>
-  <div class="uv-footer-merk" aria-hidden="true" data-uitvloei>uitvloed</div>
+  <div class="uv-footer-merk" aria-hidden="true"{% if page.url != "/" %} data-uitvloei{% endif %}>uitvloed</div>
 </footer>
 </body>
 </html>

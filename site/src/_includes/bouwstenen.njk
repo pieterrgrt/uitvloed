@@ -1,10 +1,29 @@
-{#- Bouwstenen in de stijl van de reeks: kaft, catalogusitem, vraagmeter, stappen, thema's. -#}
+{#- Bouwstenen in de stijl van de reeks: kopveld, kaft, catalogusitem, gegevens, vraagmeter, stappen, thema's. -#}
 
-{% macro status(b, doel) -%}
-{%- if b.status == 'pre-order' %}Pre-order · {{ (b.preorders or 0) | pct(doel) }}%
-{%- elif b.status == 'verschenen' %}Verschenen · € 10
+{#- Het gouden veld bovenaan een pagina, met één grote cursieve beginletter. -#}
+{% macro kopveld(kop, sub = '', letter = '') -%}
+<div class="uv-kopveld">
+  <div class="wrap uv-kopveld-in" data-letter="{{ letter or (kop | first) }}">
+    {%- if caller %}{{ caller() }}{% endif %}
+    <h1 class="uv-pagetitle">{{ kop }}</h1>
+    {%- if sub %}
+    <p class="uv-sub">{{ sub }}</p>
+    {%- endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro statuswoord(b) -%}
+{%- if b.status == 'pre-order' %}In pre-order
+{%- elif b.status == 'verschenen' %}Verschenen
 {%- elif b.status == 'binnenkort' %}Binnenkort
 {%- else %}Uitverkocht{% endif -%}
+{%- endmacro %}
+
+{% macro status(b, doel) -%}
+{%- if b.status == 'pre-order' %}Pre-order, {{ (b.preorders or 0) | pct(doel) }}%
+{%- elif b.status == 'verschenen' %}Verschenen, €&nbsp;10
+{%- else %}{{ statuswoord(b) }}{% endif -%}
 {%- endmacro %}
 
 {% macro kaft(b, groot = false) -%}
@@ -18,29 +37,51 @@
 {%- endmacro %}
 
 {% macro item(b, doel) -%}
-<a class="uv-item" href="{{ b.pad }}" data-status="{{ b.status }}">
+<a class="uv-item" href="{{ b.pad }}" data-status="{{ b.status }}" data-nummer="{{ b.nummer }}">
   <div class="uv-cover uv-cover-sm" style="--reeks: var(--{{ b.kleur }})">
     <div class="uv-cover-strip"><span>uitvloed</span><span class="uv-no">{{ b.nummer | nr }}</span></div>
     <div class="uv-cover-body"><div class="uv-cover-title">{{ b.titel }}</div><div class="uv-cover-author">{{ b.auteur }}</div></div>
   </div>
-  <div class="uv-item-status{% if b.status == 'pre-order' %} is-open{% endif %}">{{ status(b, doel) }}</div>
+  <div class="uv-item-status">{{ status(b, doel) }}</div>
   <div class="uv-item-meta">{{ b.auteur }}, {{ b.jaar }}</div>
 </a>
+{%- endmacro %}
+
+{#- Gegevens van een boek. Kort: op de hoofdpagina, met de levering erbij. -#}
+{% macro gegevens(b, doel, kort = false) -%}
+<dl class="uv-gegevens">
+  <div><dt>{{ b.nummer | nr }}</dt><dd>{{ statuswoord(b) }}</dd></div>
+  <div><dt>Auteur</dt><dd>{{ b.auteur }}</dd></div>
+  <div><dt>Eerste druk</dt><dd>{{ b.jaar }}</dd></div>
+  {%- if b.tekstnaar and not kort %}
+  <div><dt>Tekst naar</dt><dd>{{ b.tekstnaar }}</dd></div>
+  {%- endif %}
+  <div><dt>Prijs</dt><dd>€&nbsp;10</dd></div>
+  {%- if kort %}
+  {%- if b.status == 'binnenkort' or b.status == 'pre-order' %}
+  <div><dt>Levering</dt><dd>na {{ doel }} reserveringen</dd></div>
+  {%- endif %}
+  {%- else %}
+  {%- for k, v in b.gegevens %}
+  <div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>
+  {%- endfor %}
+  {%- endif %}
+</dl>
 {%- endmacro %}
 
 {% macro meter(b, doel, volledig = false) -%}
 {%- set aantal = b.preorders or 0 %}
 {%- set nog = doel - aantal %}
-<div class="uv-card uv-meter" data-teller="{{ b.nummer }}" data-doel="{{ doel }}">
+<div class="uv-meter" data-teller="{{ b.nummer }}" data-doel="{{ doel }}">
   <div class="uv-meter-head">
-    <div class="uv-meter-count"><span class="uv-meter-dot" aria-hidden="true"></span><span><span data-aantal>{{ aantal }}</span> <small>pre-orders</small></span></div>
+    <div class="uv-meter-count"><span data-aantal>{{ aantal }}</span> pre-orders</div>
     <span class="uv-meter-goal">doel {{ doel }}</span>
   </div>
   <div class="uv-meter-track" role="progressbar" aria-label="Pre-orders voor {{ b.titel }}" aria-valuemin="0" aria-valuemax="{{ doel }}" aria-valuenow="{{ aantal }}" data-balk><div class="uv-meter-fill" style="width: {{ aantal | pct(doel) }}%" data-vulling></div></div>
-  <div class="uv-meter-note" data-notitie>{% if nog > 0 %}Nog {{ nog }} reserveringen tot het boek wordt gedrukt.{% else %}Genoeg reserveringen: het boek wordt gedrukt.{% endif %}</div>
+  <div class="uv-note" data-notitie>{% if nog > 0 %}Nog {{ nog }} reserveringen tot het boek wordt gedrukt.{% else %}Genoeg reserveringen: het boek wordt gedrukt.{% endif %}</div>
   {%- if volledig %}
-  <div class="uv-price"><strong>€ 10</strong><span>paperback · incl. verzending</span></div>
-  <button type="button" class="uv-btn uv-btn-block" data-preorder="{{ b.nummer }}">Pre-order · € 10</button>
+  <div class="uv-price"><strong>€&nbsp;10</strong><span>paperback, incl. verzending</span></div>
+  <button type="button" class="uv-btn uv-btn-block" data-preorder="{{ b.nummer }}">Pre-order voor €&nbsp;10</button>
   <button type="button" class="uv-btn uv-btn-secondary uv-btn-block" data-annuleer="{{ b.nummer }}" hidden>Annuleer pre-order</button>
   <p class="uv-melding" data-melding="{{ b.nummer }}" role="status"></p>
   {%- endif %}
@@ -48,20 +89,24 @@
 {%- endmacro %}
 
 {% macro stappen(doel) -%}
-<section class="uv-card uv-steps" id="pre-order" aria-labelledby="stappen-kop">
-  <h2 class="uv-eyebrow" id="stappen-kop" style="margin:0">Zo werkt pre-order bij uitvloed</h2>
+<section class="uv-steps" id="pre-order" aria-labelledby="stappen-kop">
+  <h2 class="uv-tussenkop" id="stappen-kop">Zo werkt pre-order bij uitvloed</h2>
   <ol class="uv-steps-grid">
-    <li><div class="uv-step-no">1.</div><div class="uv-step-text">Reserveer een exemplaar voor € 10.</div></li>
-    <li><div class="uv-step-no">2.</div><div class="uv-step-text">Bij {{ doel }} reserveringen gaat het boek naar de drukker.</div></li>
-    <li><div class="uv-step-no">3.</div><div class="uv-step-text">Daarna sturen we het je toe.</div></li>
+    <li>Reserveer een exemplaar voor €&nbsp;10.</li>
+    <li>Bij {{ doel }} reserveringen gaat het boek naar de drukker.</li>
+    <li>Daarna sturen we het je toe.</li>
   </ol>
 </section>
+{%- endmacro %}
+
+{% macro geenPreorder(reeks) -%}
+{%- if reeks.inPreorder == 0 %}<p class="uv-note">Op dit moment staat geen boek in pre-order.</p>{% endif -%}
 {%- endmacro %}
 
 {% macro themas(lijst) -%}
 <ul class="uv-themes">
 {%- for t in lijst %}
-<li class="uv-theme" style="--reeks: var(--{{ t.kleur }})"><span class="uv-theme-rug" aria-hidden="true"></span><h3 class="uv-theme-title">{{ t.titel }}</h3><p class="uv-theme-line">{{ t.regel }}</p></li>
+<li class="uv-theme" style="--reeks: var(--{{ t.kleur }})"><span class="uv-theme-rug" aria-hidden="true"></span><h2 class="uv-kop"><a href="{{ t.pad }}">{{ t.titel }}</a></h2><p class="uv-theme-line">{{ t.regel }}</p></li>
 {%- endfor %}
 </ul>
 {%- endmacro %}

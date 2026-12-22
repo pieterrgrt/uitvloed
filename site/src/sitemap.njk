@@ -10,4 +10,7 @@ eleventyExcludeFromCollections: true
 {%- for b in reeks.boeken %}
   <url><loc>{{ site.url }}{{ b.pad }}</loc></url>
 {%- endfor %}
+{%- for t in reeks.themas %}
+  <url><loc>{{ site.url }}{{ t.pad }}</loc></url>
+{%- endfor %}
 </urlset>

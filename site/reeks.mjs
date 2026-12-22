@@ -15,11 +15,15 @@ export const boekPad = (b) => `/reeks/${boekSlug(b)}/`;
 
 export function laadReeks(map = HIER) {
   const reeks = JSON.parse(readFileSync(join(map, 'reeks.json'), 'utf8'));
+  const themas = reeks.themas ?? [];
+  const zonder = themas.find((t) => !t.slug);
+  if (zonder) throw new Error(`reeks.json: thema ${zonder.titel} heeft geen slug.`);
   const boekenMap = join(map, 'boeken');
   const boeken = readdirSync(boekenMap).filter((f) => f.endsWith('.json')).map((f) => {
     const b = JSON.parse(readFileSync(join(boekenMap, f), 'utf8'));
     const mist = VERPLICHT.filter((v) => b[v] === undefined || b[v] === '');
     if (mist.length) throw new Error(`boeken/${f}: ${mist.join(', ')} ontbreekt.`);
+    if (b.thema && !themas.some((t) => t.slug === b.thema)) throw new Error(`boeken/${f}: thema ${b.thema} staat niet in reeks.json.`);
     if (!STATUSSEN.includes(b.status)) throw new Error(`boeken/${f}: status moet een van ${STATUSSEN.join(', ')} zijn.`);
     return { ...b, slug: boekSlug(b), pad: boekPad(b) };
   }).sort((a, b) => b.nummer - a.nummer);
@@ -29,5 +33,10 @@ export function laadReeks(map = HIER) {
   if (reeks.uitgelicht !== undefined && !boeken.some((b) => b.nummer === reeks.uitgelicht)) {
     throw new Error(`reeks.json: uitgelicht boek ${reeks.uitgelicht} staat niet in boeken/.`);
   }
-  return { ...reeks, boeken };
+  return {
+    ...reeks,
+    boeken,
+    inPreorder: boeken.filter((b) => b.status === 'pre-order').length,
+    themas: themas.map((t) => ({ ...t, pad: `/verkennen/${t.slug}/`, boeken: boeken.filter((b) => b.thema === t.slug) })),
+  };
 }
