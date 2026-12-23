@@ -56,9 +56,9 @@
   {%- if b.tekstnaar and not kort %}
   <div><dt>Tekst naar</dt><dd>{{ b.tekstnaar }}</dd></div>
   {%- endif %}
-  <div><dt>Prijs</dt><dd>€&nbsp;10</dd></div>
+  <div><dt>Prijs</dt><dd>{% if b.prijsbekend === false %}nog niet bekend{% else %}€&nbsp;10{% endif %}</dd></div>
   {%- if kort %}
-  {%- if b.status == 'binnenkort' or b.status == 'pre-order' %}
+  {%- if (b.status == 'binnenkort' or b.status == 'pre-order') and b.prijsbekend !== false %}
   <div><dt>Levering</dt><dd>na {{ doel }} reserveringen</dd></div>
   {%- endif %}
   {%- else %}
