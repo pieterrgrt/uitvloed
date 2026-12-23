@@ -15,6 +15,7 @@ const boeken = [
 const mails = [];
 const groteCss = 'body{color:#222}\n'.repeat(200);
 let server, basis, db;
+let mailStuk = false;
 
 before(async () => {
   const site = mkdtempSync(join(tmpdir(), 'uv-site-'));
@@ -30,7 +31,7 @@ before(async () => {
   server = createServer();
   await new Promise((r) => server.listen(0, r));
   basis = `http://localhost:${server.address().port}`;
-  const mailer = { async stuur(m) { mails.push(m); } };
+  const mailer = { async stuur(m) { if (mailStuk) throw new Error('stuk'); mails.push(m); } };
   server.on('request', maakApp({ db, mailer, boeken, basisUrl: basis, siteMap: site }));
 });
 after(() => { server.close(); db.sluiten(); });
@@ -229,4 +230,33 @@ test('de remmer wist niet alles bij veel sleutels en laat verlopen pogingen weer
   assert.equal(kort('a'), false);
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(kort('a'), true);
+});
+
+test('contactformulier: één mail naar het contactadres, met de bezoeker als antwoordadres', async () => {
+  const eerder = mails.length;
+  const goed = { naam: 'Ada\nBcc: x@y.nl', email: 'ada@voorbeeld.nl', bericht: 'Klopt dit?\r\n<b>hoi</b>' };
+  for (const fout of [{ email: 'geen' }, { email: 'a,x@kwaad.nl' }, { email: 'a@b.nl\nBcc: c@d.nl' }, { bericht: ' ' }, { bericht: 'x'.repeat(5001) }, { bericht: 7 }]) {
+    assert.equal((await post('/api/contact', { ...goed, ...fout })).status, 400, JSON.stringify(fout).slice(0, 60));
+  }
+  assert.equal((await post('/api/contact', goed, { origin: 'https://elders.nl' })).status, 403);
+  assert.equal((await post('/api/contact', { ...goed, website: 'x' })).status, 200);
+  assert.equal(mails.length, eerder);
+
+  assert.equal((await post('/api/contact', goed)).status, 200);
+  assert.equal(mails.length, eerder + 1);
+  const m = mails.at(-1);
+  assert.equal(m.aan, 'pieter@regoort.me');
+  assert.equal(m.antwoordAan, 'ada@voorbeeld.nl');
+  assert.equal(m.html, undefined);
+  assert.equal(m.tekst, 'Van: Ada Bcc: x@y.nl <ada@voorbeeld.nl>\n\nKlopt dit?\n<b>hoi</b>\n');
+
+  mailStuk = true;
+  const stuk = await post('/api/contact', goed);
+  mailStuk = false;
+  assert.equal(stuk.status, 503);
+  assert.match((await stuk.json()).fout, /pieter@regoort\.me/);
+
+  // Vijf per bezoeker per uur; twee zijn er al geteld.
+  for (let i = 0; i < 3; i++) assert.equal((await post('/api/contact', goed)).status, 200);
+  assert.equal((await post('/api/contact', goed)).status, 429);
 });

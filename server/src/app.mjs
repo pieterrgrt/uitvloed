@@ -4,14 +4,20 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { brotliCompress, gzip as gzipCompress } from 'node:zlib';
-import { inlogmail } from './mail.mjs';
+import { contactmail, inlogmail } from './mail.mjs';
 import { boekPad } from '../../site/reeks.mjs';
 
 const LINK_GELDIG_MS = 15 * 60 * 1000;
 const SESSIE_GELDIG_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_BODY = 4 * 1024;
+const MAX_BODY_CONTACT = 32 * 1024;
+const MAX_NAAM = 100;
+const MAX_BERICHT = 5000;
 const COOKIE = 'uv_sessie';
+const CONTACTADRES = 'pieter@regoort.me';   // hetzelfde als in site/src/impressum.njk
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+// Tekens die in een mailkop iets betekenen: met een komma zou het antwoord ook naar een tweede adres gaan.
+const KOPTEKENS = /[,;:<>()[\]"\\]/;
 const MIN_COMPRESSIE_BYTEN = 1024;
 const COMPRIMEER_EXTENSIES = new Set(['.html', '.css', '.js', '.json', '.svg', '.xml', '.txt']);
 const BEVEILIGINGSKOPPEN = {
@@ -90,12 +96,13 @@ function leesCookie(req, naam) {
   return null;
 }
 
-async function leesJson(req) {
+async function leesJson(req, max = MAX_BODY) {
   if (!(req.headers['content-type'] ?? '').startsWith('application/json')) throw new Fout(415, 'Stuur JSON.');
   let body = '';
+  req.setEncoding('utf8');   // anders breekt een letter die op de grens van twee blokken valt
   for await (const stuk of req) {
     body += stuk;
-    if (body.length > MAX_BODY) throw new Fout(413, 'Verzoek te groot.');
+    if (body.length > max) throw new Fout(413, 'Verzoek te groot.');
   }
   try { return JSON.parse(body || '{}'); } catch { throw new Fout(400, 'Ongeldige JSON.'); }
 }
@@ -113,8 +120,15 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
   const veilig = basis.protocol === 'https:';
   const perIp = maakRemmer(10, 15 * 60 * 1000);
   const perEmail = maakRemmer(3, 15 * 60 * 1000);
+  // Het contactformulier: per bezoeker, en voor iedereen samen, zodat een bot de mailbox niet kan vullen.
+  const contactPerIp = maakRemmer(5, 60 * 60 * 1000);
+  const contactSamen = maakRemmer(20, 60 * 60 * 1000);
   const boekVan = new Map(boeken.map((b) => [b.nummer, b]));
   const compressie = new Map();
+
+  // Achter nginx is het laatste adres in X-Forwarded-For het echte; eerdere kan de bezoeker zelf invullen.
+  const ipVan = (req) =>
+    (vertrouwProxy && String(req.headers['x-forwarded-for'] ?? '').split(',').pop().trim()) || req.socket.remoteAddress || '';
 
   const sessieCookie = (waarde, maxAge) =>
     `${COOKIE}=${waarde}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${veilig ? '; Secure' : ''}`;
@@ -151,9 +165,7 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
       const { email, terug } = await leesJson(req);
       const adres = typeof email === 'string' ? email.trim().toLowerCase() : '';
       if (!EMAIL.test(adres)) throw new Fout(400, 'Vul een geldig e-mailadres in.');
-      // Achter nginx is het laatste adres in X-Forwarded-For het echte; eerdere kan de bezoeker zelf invullen.
-      const ip = (vertrouwProxy && String(req.headers['x-forwarded-for'] ?? '').split(',').pop().trim()) || req.socket.remoteAddress || '';
-      if (!perIp(ip) || !perEmail(adres)) throw new Fout(429, 'Te veel pogingen. Probeer het over een kwartier opnieuw.');
+      if (!perIp(ipVan(req)) || !perEmail(adres)) throw new Fout(429, 'Te veel pogingen. Probeer het over een kwartier opnieuw.');
       const t = token();
       db.linkOpslaan(hash(t), adres, veiligTerug(terug), Date.now() + LINK_GELDIG_MS);
       const link = new URL(`/account/?token=${t}`, basis).href;
@@ -169,6 +181,24 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
       const sessie = token();
       db.sessieOpslaan(hash(sessie), g.id, Date.now() + SESSIE_GELDIG_MS);
       return [200, { email: g.email, terug: link.terug }, { 'Set-Cookie': sessieCookie(sessie, SESSIE_GELDIG_MS / 1000) }];
+    },
+
+    'POST /api/contact': async (req) => {
+      const { naam, email, bericht, website } = await leesJson(req, MAX_BODY_CONTACT);
+      if (website) return [200, { ok: true }];   // verborgen veld: alleen bots vullen het in
+      const adres = typeof email === 'string' ? email.trim() : '';
+      const tekst = typeof bericht === 'string' ? bericht.replace(/\r\n/g, '\n').trim() : '';
+      if (!EMAIL.test(adres) || KOPTEKENS.test(adres)) throw new Fout(400, 'Vul een geldig e-mailadres in.');
+      if (!tekst || tekst.length > MAX_BERICHT) throw new Fout(400, `Schrijf een bericht van hooguit ${MAX_BERICHT} tekens.`);
+      if (!contactPerIp(ipVan(req)) || !contactSamen('')) throw new Fout(429, `Er zijn nu te veel berichten verstuurd. Mail naar ${CONTACTADRES}.`);
+      const wie = typeof naam === 'string' ? naam.replace(/\s+/g, ' ').trim().slice(0, MAX_NAAM) : '';
+      try {
+        await mailer.stuur({ aan: CONTACTADRES, ...contactmail({ naam: wie, email: adres, bericht: tekst }) });
+      } catch (e) {
+        console.error('contactformulier: mail niet verstuurd:', e.message);
+        throw new Fout(503, `Je bericht is niet verstuurd. Probeer het later opnieuw of mail naar ${CONTACTADRES}.`);
+      }
+      return [200, { ok: true }];
     },
 
     'POST /api/uitloggen': (req) => {

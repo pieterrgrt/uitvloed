@@ -1,0 +1,24 @@
+---
+layout: basis.njk
+titel: Contact
+beschrijving: Stuur uitvloed een bericht.
+permalink: /contact/
+---
+{% import "bouwstenen.njk" as uv %}
+{{ uv.kopveld("Contact") }}
+<div class="wrap uv-pagina">
+  <p class="uv-intro">E-mail: <a class="uv-textlink" href="mailto:pieter@regoort.me">pieter@regoort.me</a></p>
+  <noscript><p class="uv-intro">Het formulier werkt alleen met JavaScript.</p></noscript>
+  <form class="uv-form" id="contactformulier" novalidate hidden>
+    <label for="contact-naam">Naam (mag leeg blijven)</label>
+    <input class="uv-field" id="contact-naam" name="naam" autocomplete="name" maxlength="100">
+    <label for="contact-email">E-mailadres</label>
+    <input class="uv-field" id="contact-email" name="email" type="email" autocomplete="email" spellcheck="false" required maxlength="254">
+    <label for="contact-bericht">Bericht</label>
+    <textarea class="uv-field" id="contact-bericht" name="bericht" rows="8" required maxlength="5000"></textarea>
+    <div class="uv-honing" aria-hidden="true"><label for="contact-website">Website</label><input id="contact-website" name="website" tabindex="-1" autocomplete="off"></div>
+    <button class="uv-btn uv-btn-block" type="submit">Versturen</button>
+  </form>
+  <p class="uv-melding" data-melding="contact" role="status"></p>
+  <p class="uv-note">We gebruiken je gegevens alleen om te antwoorden. Zie <a href="/privacy/">Privacy</a>.</p>
+</div>

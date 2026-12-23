@@ -1,5 +1,14 @@
-// Verstuurt de inlogmail. Zonder SMTP_URL wordt de link alleen in het logboek gezet (voor lokaal testen).
+// Verstuurt de inlogmail en de berichten van het contactformulier. Zonder SMTP_URL wordt de link alleen in het logboek gezet (voor lokaal testen).
 import nodemailer from 'nodemailer';
+
+// Korter dan de 60 seconden van nginx, zodat de bezoeker onze eigen melding krijgt als de mailserver hangt.
+export function metWachttijd(smtpUrl) {
+  const url = new URL(smtpUrl);
+  for (const [naam, ms] of [['connectionTimeout', 10000], ['greetingTimeout', 10000], ['socketTimeout', 20000]]) {
+    if (!url.searchParams.has(naam)) url.searchParams.set(naam, ms);
+  }
+  return url.href;
+}
 
 export function maakMailer({ smtpUrl, afzender, transport }) {
   if (!smtpUrl && !transport) {
@@ -9,12 +18,17 @@ export function maakMailer({ smtpUrl, afzender, transport }) {
       },
     };
   }
-  const post = transport ?? nodemailer.createTransport(smtpUrl);
+  const post = transport ?? nodemailer.createTransport(metWachttijd(smtpUrl));
   return {
-    async stuur({ aan, onderwerp, tekst, html }) {
-      await post.sendMail({ from: afzender, to: aan, subject: onderwerp, text: tekst, html });
+    async stuur({ aan, onderwerp, tekst, html, antwoordAan }) {
+      await post.sendMail({ from: afzender, to: aan, subject: onderwerp, text: tekst, html, replyTo: antwoordAan });
     },
   };
+}
+
+// Bericht van het contactformulier. Alleen platte tekst: wat de bezoeker schreef, wordt nergens HTML.
+export function contactmail({ naam, email, bericht }) {
+  return { onderwerp: 'Contactformulier uitvloed', tekst: `Van: ${naam || '(geen naam)'} <${email}>\n\n${bericht}\n`, antwoordAan: email };
 }
 
 export function inlogmail(link) {

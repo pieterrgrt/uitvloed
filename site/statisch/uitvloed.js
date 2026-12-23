@@ -110,6 +110,33 @@
     io.observe(merk);
   }
 
+  // Contactformulier.
+  var contact = $('#contactformulier');
+  if (contact) {
+    contact.hidden = false;
+    contact.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var v = contact.elements;
+      var fouten = [[v.email, 'Vul je e-mailadres in.'], [v.bericht, 'Schrijf een bericht.']].filter(function (f) { return !f[0].value.trim(); });
+      [v.email, v.bericht].forEach(function (el) { el.removeAttribute('aria-invalid'); });
+      if (fouten.length) {
+        fouten[0][0].setAttribute('aria-invalid', 'true');
+        fouten[0][0].focus();
+        return melding('contact', fouten[0][1], true);
+      }
+      var knop = $('button[type="submit"]', contact);
+      knop.disabled = true;
+      melding('contact', '');
+      api('/api/contact', 'POST', { naam: v.naam.value, email: v.email.value, bericht: v.bericht.value, website: v.website.value })
+        .then(function () {
+          contact.hidden = true;
+          melding('contact', 'Je bericht is verstuurd. Het antwoord komt per mail.');
+        })
+        .catch(function (e) { melding('contact', e.status ? e.message : 'Geen verbinding. Je bericht is niet verstuurd.', true); })
+        .then(function () { knop.disabled = false; });
+    });
+  }
+
   // Accountpagina.
   var account = $('.uv-account');
   if (!account) return;

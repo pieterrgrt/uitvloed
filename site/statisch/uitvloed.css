@@ -232,8 +232,11 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* Account en formulieren */
 .uv-form { max-width: 460px; display: flex; flex-direction: column; gap: 10px; }
+.uv-form[hidden] { display: none; }
 .uv-form label { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: var(--wijn); }
 .uv-field { font: inherit; font-size: 18px; min-height: 52px; padding: 0 14px; border-radius: 0; border: 2px solid var(--wijn); background: var(--paper-hi); color: var(--ink); caret-color: var(--wijn); }
+textarea.uv-field { padding: 12px 14px; line-height: 1.4; resize: vertical; }
+.uv-honing { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .uv-field::placeholder { color: var(--muted); opacity: 1; }
 .uv-field[aria-invalid="true"] { border-color: var(--fout); }
 .uv-melding { font-size: 18px; line-height: 1.35; margin: 8px 0 0; min-height: 1.35em; }
