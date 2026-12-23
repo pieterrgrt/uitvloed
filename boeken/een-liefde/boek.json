@@ -1,0 +1,26 @@
+{
+  "nummer": 19,
+  "titel": "Een liefde",
+  "auteur": "Lodewijk van Deyssel",
+  "kleur": "reeks-04",
+  "dbnl": "deys001lief01",
+  "sterfjaar": 1952,
+  "oorspronkelijk": "Eerste druk: 1887. Onveranderde fotografische herdruk: Den Haag, Bert Bakker, 1974.",
+  "weglaten": [
+    "Nawoord Bij de her-uitgave van de eerste druk."
+  ],
+  "vervangen": [
+    [
+      "belangstelllng",
+      "belangstelling"
+    ],
+    [
+      "wakkker",
+      "wakker"
+    ],
+    [
+      "zeî. hij",
+      "zeî hij"
+    ]
+  ]
+}
