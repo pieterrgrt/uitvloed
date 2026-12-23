@@ -30,7 +30,9 @@
   var accountPad = accountLink ? accountLink.getAttribute('href') : '/account/';
 
   // Wie is er ingelogd? null = niet ingelogd, false = server niet bereikbaar.
-  var ik = api('/api/ik').catch(function (e) { return e.status === 401 ? null : false; });
+  var ik = api('/api/ik')
+    .then(function (g) { return g && g.ingelogd ? g : null; })
+    .catch(function () { return false; });
 
   ik.then(function (g) {
     if (g && accountLink) accountLink.textContent = 'Mijn account';
@@ -141,7 +143,10 @@
     api('/api/inloggen/bevestig', 'POST', { token: token })
       .then(function (d) {
         if (d.terug && d.terug !== location.pathname) { location.replace(d.terug); return; }
-        return api('/api/ik').then(toonIngelogd);
+        return api('/api/ik').then(function (g) {
+          if (g && g.ingelogd) return toonIngelogd(g);
+          toon('uit');
+        });
       })
       .catch(function (e) { toon('uit'); melding('inloggen', e.message, true); });
   } else {
