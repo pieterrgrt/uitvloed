@@ -90,7 +90,7 @@
 // zodat ook een E leesbaar blijft, en blijft binnen de achterkant.
 #let beginletter = boek.at("letter", default: boek.titel.clusters().first())
 #place(top + left, dx: achter-x, dy: afloop + strook, box(width: breedte, height: hoogte - strook,
-  place(bottom + right, dx: -11mm, dy: -5mm, text(font: "EB Garamond ExtraBold", style: "italic", weight: "extrabold", size: 84mm,
+  place(bottom + right, dx: -11mm, dy: -5mm, text(font: "EB Garamond Zwaar", style: "italic", size: 84mm,
     top-edge: "cap-height", bottom-edge: "bounds", fill: color.mix((reeks, 28%), (kaft, 72%)), beginletter))))
 #context {
   let strook-breed = breedte - 36 * px
