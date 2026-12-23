@@ -96,6 +96,8 @@ test('inloggen met een link, pre-order plaatsen en annuleren', async () => {
   assert.equal((await post('/api/inloggen/bevestig', { token })).status, 400);
 
   const ik = await (await fetch(basis + '/api/ik', { headers: { Cookie: cookie } })).json();
+  assert.equal(ik.ingelogd, true);
+  assert.equal(ik.email, 'lezer@voorbeeld.nl');
   assert.deepEqual(ik.preorders, []);
 
   const p = await post('/api/preorders', { nummer: 7 }, { cookie });
@@ -114,7 +116,15 @@ test('inloggen met een link, pre-order plaatsen en annuleren', async () => {
 
   const uit = await post('/api/uitloggen', {}, { cookie });
   assert.match(uit.headers.get('set-cookie'), /Max-Age=0/);
-  assert.equal((await fetch(basis + '/api/ik', { headers: { Cookie: cookie } })).status, 401);
+  const na = await fetch(basis + '/api/ik', { headers: { Cookie: cookie } });
+  assert.equal(na.status, 200);
+  assert.deepEqual(await na.json(), { ingelogd: false });
+});
+
+test('/api/ik geeft zonder cookie 200 met ingelogd:false', async () => {
+  const r = await fetch(basis + '/api/ik');
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { ingelogd: false });
 });
 
 test('weigert pre-orders zonder inloggen, voor gesloten boeken en van andere sites', async () => {

@@ -138,12 +138,13 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
     'GET /api/tellers': () => [200, tellers()],
 
     'GET /api/ik': (req) => {
-      const g = vereisGebruiker(req);
+      const g = gebruikerVan(req);
+      if (!g) return [200, { ingelogd: false }];
       const preorders = db.preordersVan(g.id).map((p) => {
         const b = boekVan.get(p.boek);
         return { nummer: p.boek, titel: b?.titel ?? `№ ${p.boek}`, auteur: b?.auteur ?? '', pad: b ? boekPad(b) : '/reeks/', geplaatst: p.geplaatst };
       });
-      return [200, { email: g.email, preorders }];
+      return [200, { ingelogd: true, email: g.email, preorders }];
     },
 
     'POST /api/inloggen': async (req) => {
