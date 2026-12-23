@@ -99,6 +99,7 @@ function leesCookie(req, naam) {
 async function leesJson(req, max = MAX_BODY) {
   if (!(req.headers['content-type'] ?? '').startsWith('application/json')) throw new Fout(415, 'Stuur JSON.');
   let body = '';
+  req.setEncoding('utf8');   // anders breekt een letter die op de grens van twee blokken valt
   for await (const stuk of req) {
     body += stuk;
     if (body.length > max) throw new Fout(413, 'Verzoek te groot.');

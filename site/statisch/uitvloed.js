@@ -132,7 +132,7 @@
           contact.hidden = true;
           melding('contact', 'Je bericht is verstuurd. Het antwoord komt per mail.');
         })
-        .catch(function (e) { melding('contact', e.message, true); })
+        .catch(function (e) { melding('contact', e.status ? e.message : 'Geen verbinding. Je bericht is niet verstuurd.', true); })
         .then(function () { knop.disabled = false; });
     });
   }
