@@ -243,6 +243,14 @@ test('themapagina toont alleen de boeken van dat thema', { skip: overslaan }, ()
   assert.ok(!html.includes('/reeks/12-eline-vere/'));
 });
 
+test('een boek zonder prijs toont geen bedrag en geen reserveerknop', { skip: overslaan }, () => {
+  for (const pad of ['14-een-nagelaten-bekentenis', '16-mei']) {
+    const html = readFileSync(join(UITVOER_MAP, 'reeks', pad, 'index.html'), 'utf8');
+    assert.ok(html.includes('nog niet bekend'), pad);
+    assert.ok(!html.includes('€') && !html.includes('data-preorder'), pad);
+  }
+});
+
 test('een bedrag breekt niet af na €', { skip: overslaan }, () => {
   const fout = paginas.filter((p) => /€ \d/.test(p.html)).map((p) => p.rel);
   assert.deepEqual(fout, []);

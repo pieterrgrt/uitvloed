@@ -39,6 +39,7 @@ Wat waar staat:
 | `kort` | één zin over het boek, voor de homepage, de boekpagina en zoekmachines (verplicht) |
 | `tekst` | langere tekst in alinea's (lijst); ook de achterflap van het gedrukte boek |
 | `status` | `pre-order`, `binnenkort`, `verschenen` of `uitverkocht` |
+| `prijsbekend` | `false` als de prijs nog niet vaststaat; de site toont dan „nog niet bekend” in plaats van € 10. Alleen bij `binnenkort` |
 | `preorders` | bestellingen van vóór de server; de server telt de echte reserveringen erbij op |
 | `bestellink` | waar een verschenen boek te bestellen is; zonder link toont de pagina alleen de status. Pre-orders lopen via de eigen knop op de boekpagina |
 | `kleur` | kleur van de kaft, een token uit `uitvloed.css` (`reeks-07`) |

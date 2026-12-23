@@ -25,6 +25,7 @@ export function laadReeks(map = HIER) {
     if (mist.length) throw new Error(`boeken/${f}: ${mist.join(', ')} ontbreekt.`);
     if (b.thema && !themas.some((t) => t.slug === b.thema)) throw new Error(`boeken/${f}: thema ${b.thema} staat niet in reeks.json.`);
     if (!STATUSSEN.includes(b.status)) throw new Error(`boeken/${f}: status moet een van ${STATUSSEN.join(', ')} zijn.`);
+    if (b.prijsbekend === false && b.status !== 'binnenkort') throw new Error(`boeken/${f}: zonder prijs kan alleen bij status binnenkort.`);
     return { ...b, slug: boekSlug(b), pad: boekPad(b) };
   }).sort((a, b) => b.nummer - a.nummer);
 
