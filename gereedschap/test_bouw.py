@@ -47,7 +47,7 @@ class Kleurcode(unittest.TestCase):
         self.assertEqual(bouw.kleurcode("reeks-07"), "#b26b4e")
 
     def test_volgt_var_verwijzing(self):
-        self.assertEqual(bouw.kleurcode("reeks-05"), "#5c8264")
+        self.assertEqual(bouw.kleurcode("reeks-05"), "#4f7457")
 
     def test_onbekend_token_stopt(self):
         with self.assertRaises(SystemExit) as fout:
@@ -122,6 +122,15 @@ class Gegevens(unittest.TestCase):
 
 @unittest.skipUnless(ROOKTEST_MOGELIJK, "typst of pypdf niet te importeren")
 class Rooktest(unittest.TestCase):
+    def test_omslag_zonder_waarschuwingen(self):
+        """Typst valt stil terug op een andere letter als een lettertype ontbreekt; dat meldt het alleen als waarschuwing."""
+        import typst
+        boek = {**bouw.gegevens(BOEKEN / "_proef"), "rug_mm": 8}
+        _, waarschuwingen = typst.compile_with_warnings(
+            str(bouw.SJABLONEN / "omslag.typ"), root=str(bouw.WERKPLAATS), font_paths=bouw.LETTERS,
+            ignore_system_fonts=True, sys_inputs={"boek": json.dumps(boek)}, format="pdf")
+        self.assertEqual([str(w) for w in waarschuwingen], [])
+
     def test_proefboek_zetten(self):
         tmp = Path(tempfile.mkdtemp(prefix="_proef-", dir=BOEKEN))
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
