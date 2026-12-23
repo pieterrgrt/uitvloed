@@ -47,7 +47,7 @@ class Kleurcode(unittest.TestCase):
         self.assertEqual(bouw.kleurcode("reeks-07"), "#b26b4e")
 
     def test_volgt_var_verwijzing(self):
-        self.assertEqual(bouw.kleurcode("reeks-05"), "#5c8264")
+        self.assertEqual(bouw.kleurcode("reeks-05"), "#4f7457")
 
     def test_onbekend_token_stopt(self):
         with self.assertRaises(SystemExit) as fout:

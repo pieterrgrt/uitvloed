@@ -13,8 +13,8 @@
   --paper: #e3e2de; --paper-hi: #ecebe8; --ink: #121211; --muted: #55544f; --line: rgba(18,18,17,.18); --fout: #9b2c1f;
   /* De kaft en de reekskleuren horen bij het gedrukte boek; ook gereedschap/bouw.py leest ze hier. */
   --cover: #efe7d6; --page: #f5f2ea; --page-edge: #d6d1c5; --cover-ink: #2b2724; --on-reeks: #f6f2e9;
-  --inktblauw: #4a6fa5; --terracotta: #b26b4e; --mosgroen: #5c8264;
-  --reeks-02: #866a9e; --reeks-03: #4c6b75; --reeks-04: #9e6b4a; --reeks-05: var(--mosgroen);
+  --inktblauw: #4a6fa5; --terracotta: #b26b4e; --mosgroen: #4f7457;
+  --reeks-02: #866a9e; --reeks-03: #4c6b75; --reeks-04: #91603f; --reeks-05: var(--mosgroen);
   --reeks-06: var(--inktblauw); --reeks-07: var(--terracotta); --reeks-08: #7a5c77; --reeks-09: #7a8a6b;
   --shadow-cover-lg: 0 2px 3px rgba(18,18,17,.18), 0 28px 50px -12px rgba(18,18,17,.42);
   --shadow-cover-sm: 0 1px 2px rgba(18,18,17,.16), 0 12px 22px -8px rgba(18,18,17,.34);

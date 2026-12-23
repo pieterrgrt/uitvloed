@@ -85,6 +85,13 @@
 }
 
 // — Achterkant —
+// De beginletter van het boek (dezelfde als op de site) in een lichte tint van de reekskleur, achter de tekst.
+// Een dekkende mengkleur, geen doorzichtigheid. De letter steekt onder het ISBN-vlak uit,
+// zodat ook een E leesbaar blijft, en blijft binnen de achterkant.
+#let beginletter = boek.at("letter", default: boek.titel.clusters().first())
+#place(top + left, dx: achter-x, dy: afloop + strook, box(width: breedte, height: hoogte - strook,
+  place(bottom + right, dx: -11mm, dy: -5mm, text(font: "EB Garamond ExtraBold", style: "italic", weight: "extrabold", size: 84mm,
+    top-edge: "cap-height", bottom-edge: "bounds", fill: color.mix((reeks, 28%), (kaft, 72%)), beginletter))))
 #context {
   let strook-breed = breedte - 36 * px
   let een-regel = (measure(strooktekst[#boek.auteur]).width
