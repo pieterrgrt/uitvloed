@@ -1,4 +1,4 @@
-// Verstuurt de inlogmail. Zonder SMTP_URL wordt de link alleen in het logboek gezet (voor lokaal testen).
+// Verstuurt de inlogmail en de berichten van het contactformulier. Zonder SMTP_URL wordt de link alleen in het logboek gezet (voor lokaal testen).
 import nodemailer from 'nodemailer';
 
 export function maakMailer({ smtpUrl, afzender, transport }) {
@@ -11,10 +11,15 @@ export function maakMailer({ smtpUrl, afzender, transport }) {
   }
   const post = transport ?? nodemailer.createTransport(smtpUrl);
   return {
-    async stuur({ aan, onderwerp, tekst, html }) {
-      await post.sendMail({ from: afzender, to: aan, subject: onderwerp, text: tekst, html });
+    async stuur({ aan, onderwerp, tekst, html, antwoordAan }) {
+      await post.sendMail({ from: afzender, to: aan, subject: onderwerp, text: tekst, html, replyTo: antwoordAan });
     },
   };
+}
+
+// Bericht van het contactformulier. Alleen platte tekst: wat de bezoeker schreef, wordt nergens HTML.
+export function contactmail({ naam, email, bericht }) {
+  return { onderwerp: 'Contactformulier uitvloed', tekst: `Van: ${naam || '(geen naam)'} <${email}>\n\n${bericht}\n`, antwoordAan: email };
 }
 
 export function inlogmail(link) {

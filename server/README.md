@@ -28,6 +28,7 @@ Wijzigende verzoeken worden alleen aangenomen als ze van `UV_BASIS_URL` komen. H
 |---|---|
 | `GET /api/tellers` | Aantal pre-orders per boek dat in pre-order is |
 | `GET /api/ik` | Ingelogde lezer en diens pre-orders (401 als niet ingelogd) |
+| `POST /api/contact` `{naam, email, bericht}` | Mailt het contactformulier naar het contactadres |
 | `POST /api/inloggen` `{email, terug}` | Stuurt een inloglink |
 | `POST /api/inloggen/bevestig` `{token}` | Wisselt de link in voor een sessie |
 | `POST /api/uitloggen` | Beëindigt de sessie |
