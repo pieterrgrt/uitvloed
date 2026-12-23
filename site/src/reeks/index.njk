@@ -6,7 +6,7 @@ actief: De reeks
 permalink: /reeks/
 ---
 {% import "bouwstenen.njk" as uv %}
-{{ uv.kopveld("De reeks", "Een boek kost € 10, tenzij de prijs nog niet bekend is, en gaat naar de drukker zodra er genoeg reserveringen zijn.", "R") }}
+{{ uv.kopveld("De reeks", "Een boek gaat naar de drukker zodra er genoeg reserveringen zijn. Het kost € 10; van sommige titels is de prijs nog niet bekend.", "R") }}
 <div class="wrap uv-pagina">
   {{ uv.geenPreorder(reeks) }}
   {%- set filters = [] %}
