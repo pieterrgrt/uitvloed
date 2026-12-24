@@ -131,6 +131,15 @@ class Rooktest(unittest.TestCase):
             ignore_system_fonts=True, sys_inputs={"boek": json.dumps(boek)}, format="pdf")
         self.assertEqual([str(w) for w in waarschuwingen], [])
 
+    def test_lange_titel_breekt_niet_af_in_het_voorwerk(self):
+        boek = bouw.gegevens(BOEKEN / "_proef-lang")
+        invoer = {"boek": json.dumps(boek), "tekst": "/boeken/_proef-lang/tekst.txt"}
+        lezer = PdfReader(io.BytesIO(bouw.zet("binnenwerk.typ", None, invoer)))
+        for pagina in (lezer.pages[0], lezer.pages[2]):
+            tekst = pagina.extract_text()
+            self.assertNotIn("\u00ad", tekst)
+            self.assertIn("voorbijgaan", tekst)
+
     def test_proefboek_zetten(self):
         tmp = Path(tempfile.mkdtemp(prefix="_proef-", dir=BOEKEN))
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)

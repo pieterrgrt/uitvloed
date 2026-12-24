@@ -35,12 +35,14 @@
 // — Voorwerk: franjetitel, titelpagina en colofon, zonder paginanummers —
 
 #page[
+  #set text(hyphenate: false)
   #v(30%)
   #align(center, text(style: "italic", size: 13pt, boek.titel))
 ]
 #page[]
 #page[
   #set align(center)
+  #set text(hyphenate: false)
   #v(18%)
   #text(font: schreefloos, weight: "bold", size: 8.5pt, tracking: 0.1em, upper(boek.auteur))
   // Houd de titel op dezelfde hoogte als voorheen, nu de lettergrootte buiten par staat.

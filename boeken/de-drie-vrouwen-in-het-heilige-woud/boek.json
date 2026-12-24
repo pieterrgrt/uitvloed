@@ -1,0 +1,31 @@
+{
+  "nummer": 21,
+  "titel": "De drie vrouwen in het Heilige Woud",
+  "auteur": "Augusta de Wit",
+  "kleur": "reeks-06",
+  "gutenberg": 74781,
+  "sterfjaar": 1939,
+  "oorspronkelijk": "Amsterdam, Meulenhoff, 1920.",
+  "hoofdstukpatroon": "^(?:DE DRIE VROUWEN IN HET HEILIGE WOUD|AAN HET STRAND|DE JAGER|GEZICHTEN OP ZEE)$",
+  "weg": [
+    "^INHOUD$",
+    "^\\s+.*\\s+\\d+\\s*$"
+  ],
+  "schrap": [
+    "AUGUSTA DE WIT",
+    "DE DRIE VROUWEN\nIN HET HEILIGE WOUD",
+    "MEULENHOFFs\nKLEINE BOEKEN\nVAN GROOTE SCHRIJVERS",
+    "DAMRAK\nAMSTERDAM"
+  ],
+  "onderkoppatroon": "^(?:[IVXLC]+\\.|IN DE BAAI VAN TERNATE\\.|OP DE NIEUW GUINEESCHE KUST\\.)$",
+  "vervangen": [
+    [
+      "## I.\n\n## IN DE BAAI VAN TERNATE.",
+      "## I. IN DE BAAI VAN TERNATE."
+    ],
+    [
+      "## II.\n\n## OP DE NIEUW GUINEESCHE KUST.",
+      "## II. OP DE NIEUW GUINEESCHE KUST."
+    ]
+  ]
+}
