@@ -49,6 +49,57 @@ class Ophalen(unittest.TestCase):
         self.assertFalse(zelfde_auteur("Multatuli", "Couperus, Louis"))
 
 
+HTML = """<!DOCTYPE html>
+<html><head><title>Voorbeeld</title><style>p { text-align: justify }</style></head>
+<body><header class="pg-boilerplate pgheader" id="pg-header">
+<h2>The Project Gutenberg eBook of Het voorbeeld</h2>
+<div class="container">
+<p><strong>Title</strong>: Het voorbeeld</p>
+<p><strong>Author</strong>: Een schrijver</p>
+<p><strong>Release date</strong>: 1 januari 2020<br>Most recently updated: 2 januari 2020</p>
+<p><strong>Language</strong>: Dutch</p>
+<p><strong>Credits</strong>: Iemand</p>
+</div><div id="pg-start-separator"><span>*** START OF THE PROJECT GUTENBERG EBOOK ***</span></div>
+</header>
+<div class="fig"><img alt="kaft" src="images/kaft.jpg"></div>
+<h2>EERSTE HOOFDSTUK</h2>
+<p>Een <a href="#x" class="pginternal">woord</a> in <i>cursief</i>.<a id="p1"></a></p>
+<pre>
+    Regel een
+    Regel twee
+</pre>
+<hr>
+<p>Een <sup>1</sup>noot en<br>een nieuwe regel.</p>
+<footer class="pg-boilerplate" id="pg-footer"><div>*** END OF THE PROJECT GUTENBERG EBOOK ***</div>
+<p>De licentie.</p></footer>
+</body></html>
+"""
+
+
+class GutenbergHtml(unittest.TestCase):
+    def test_html_wordt_platte_tekst(self):
+        kop, tekst = uit_gutenberg(HTML)
+        self.assertEqual(kop["title"], "Het voorbeeld")
+        self.assertEqual(kop["author"], "Een schrijver")
+        self.assertEqual(kop["language"], "Dutch")
+        self.assertEqual(kop["release date"], "1 januari 2020")
+        self.assertEqual(kop["credits"], "Iemand")
+        self.assertEqual(tekst, (
+            "EERSTE HOOFDSTUK\n\n"
+            "Een woord in _cursief_.\n\n"
+            "    Regel een\n"
+            "    Regel twee\n\n"
+            "* * *\n\n"
+            "Een [1]noot en\n"
+            "een nieuwe regel.\n"))
+        for weg in ("Project Gutenberg", "START OF", "END OF", "licentie", "kaft"):
+            self.assertNotIn(weg, tekst)
+
+    def test_html_zonder_tekst_geeft_fout(self):
+        with self.assertRaises(ValueError):
+            uit_gutenberg("<!DOCTYPE html><html><body><footer>Einde</footer></body></html>")
+
+
 DBNL = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE TEI.2 PUBLIC "-//DBNL//DTD TEI.2 XML//NL" "https://www.dbnl.org/xml/dtd/teixlite.dtd">
 <TEI.2>

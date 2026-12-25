@@ -1,0 +1,18 @@
+{
+  "nummer": 20,
+  "titel": "De Biezenstekker",
+  "auteur": "Cyriel Buysse",
+  "kleur": "reeks-05",
+  "gutenberg": 48104,
+  "sterfjaar": 1932,
+  "oorspronkelijk": "Eerste uitgave als boek: Gent, Algemeene Boekhandel van Ad. Hoste, 1894.",
+  "hoofdstukpatroon": "^DE BIEZENSTEKKER$",
+  "vanaf": "DE BIEZENSTEKKER\\n\\nAls Cloet",
+  "tot": "1 Vermoedelijk naar het Fransch",
+  "vervangen": [
+    [
+      "nondemilledzju[1]",
+      "nondemilledzju"
+    ]
+  ]
+}
