@@ -4,7 +4,8 @@ Gebruik: python3 gereedschap/ophalen.py boeken/<titel> [--opnieuw] [--vers]
 
 Met `gutenberg` (e-booknummer) in boek.json: downloadt de HTML-versie met
 afbeeldingen (pg<nr>-images.html), omdat het tekstbestand beschadigde tekens
-kan hebben. De Gutenberg-kop en -voet gaan eraf en de HTML wordt omgezet naar
+kan hebben. De Gutenberg-kop en -voet gaan eraf, net als paginanummeringen,
+inhoudslinks en het colofon van de bewerker; de HTML wordt omgezet naar
 platte tekst in bron.txt: koppen en alinea's worden eigen blokken, cursief
 wordt _zo_, een nootverwijzing [1] en een horizontale lijn * * *.
 
@@ -109,8 +110,13 @@ class _HtmlTekst(HTMLParser):
             self._flush()
             self.regio = self.kopblokken
             return
-        if tag in HTML_OVERSLAAN or attr.get("id") == "pg-footer":
+        if (tag in HTML_OVERSLAAN or attr.get("id") == "pg-footer"
+                or "transcribernote" in (attr.get("class") or "").split()):
             self._flush()
+            self.overslaan.append(tag)
+            return
+        if tag == "span" and "pagenum" in (attr.get("class") or "").split():
+            # Paginanummer of inhoudslink van de HTML-editie: niet van de auteur.
             self.overslaan.append(tag)
             return
         if tag == "pre":
