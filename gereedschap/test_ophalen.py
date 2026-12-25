@@ -95,6 +95,23 @@ class GutenbergHtml(unittest.TestCase):
         for weg in ("Project Gutenberg", "START OF", "END OF", "licentie", "kaft"):
             self.assertNotIn(weg, tekst)
 
+    def test_paginanummer_en_inhoudslink_verdwijnen(self):
+        html = ('<html><body><div class="chapter"><span class="pagenum">'
+                '[<a href="#toc">Inhoud</a>]</span><h2>Eerste</h2>'
+                '<p>Een zin. <span class="pagenum">[<a href="#p2">2</a>]</span>De volgende.</p>'
+                '</div></body></html>')
+        _, tekst = uit_gutenberg(html)
+        self.assertEqual(tekst, "Eerste\n\nEen zin. De volgende.\n")
+
+    def test_colofon_van_de_bewerker_vervalt(self):
+        html = ('<html><body><div class="chapter"><p>De tekst.</p></div>'
+                '<div class="transcribernote"><h2>Colofon</h2>'
+                '<p>Met licentie en verbeteringen.</p></div></body></html>')
+        _, tekst = uit_gutenberg(html)
+        self.assertEqual(tekst, "De tekst.\n")
+        for weg in ("Colofon", "licentie", "verbeteringen"):
+            self.assertNotIn(weg, tekst)
+
     def test_html_zonder_tekst_geeft_fout(self):
         with self.assertRaises(ValueError):
             uit_gutenberg("<!DOCTYPE html><html><body><footer>Einde</footer></body></html>")
