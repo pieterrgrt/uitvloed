@@ -185,6 +185,17 @@ class Opschonen(unittest.TestCase):
         with self.assertRaises(ValueError):
             schoon("# Kop\n\nTITEL\n", schrap=[r"TITEL"])
 
+    def test_vanaf_en_tot_knippen_voor_en_nawerk(self):
+        ruw = "VOORWERK\n\nDE TITEL\n\nTekst.\n\nNOOT.\n\nNAWERK.\n"
+        tekst, _, _ = opschonen(ruw, {"vanaf": r"DE TITEL\n\nTekst\.", "tot": r"NOOT\."})
+        self.assertEqual(tekst, "DE TITEL\n\nTekst.\n")
+
+    def test_vanaf_of_tot_niet_gevonden(self):
+        with self.assertRaises(ValueError):
+            schoon("Tekst.\n", vanaf=r"ontbreekt")
+        with self.assertRaises(ValueError):
+            schoon("Tekst.\n", tot=r"ontbreekt")
+
     def test_vervangen(self):
         self.assertEqual(schoon("# Historie. [Eerste deel]\n\nTekst.\n",
                                 vervangen=[["Historie. [Eerste deel]", "Historie."]]),

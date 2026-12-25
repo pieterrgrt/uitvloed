@@ -2,9 +2,11 @@
 
 Gebruik: python3 gereedschap/ophalen.py boeken/<titel> [--opnieuw] [--vers]
 
-Met `gutenberg` (e-booknummer) in boek.json: downloadt de platte tekst (UTF-8),
-knipt de Gutenberg-kop en -licentie eraf en schrijft bron.txt met de tekst tussen
-*** START … *** en *** END … ***.
+Met `gutenberg` (e-booknummer) in boek.json: downloadt de HTML-versie met
+afbeeldingen (pg<nr>-images.html), omdat het tekstbestand beschadigde tekens
+kan hebben. De Gutenberg-kop en -voet gaan eraf en de HTML wordt omgezet naar
+platte tekst in bron.txt: koppen en alinea's worden eigen blokken, cursief
+wordt _zo_, een nootverwijzing [1] en een horizontale lijn * * *.
 
 Met `dbnl` (titel-id, bijv. wolf016hist01) in boek.json: downloadt de TEI-XML van
 die ene titel en schrijft alleen de tekst van de auteur naar bron.txt. De kop met de
@@ -42,9 +44,10 @@ import time
 import unicodedata
 import urllib.request
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from pathlib import Path
 
-ADRES = "https://www.gutenberg.org/cache/epub/{nr}/pg{nr}.txt"
+ADRES = "https://www.gutenberg.org/cache/epub/{nr}/pg{nr}-images.html"
 DBNL_ADRES = "https://www.dbnl.org/nieuws/xml.php?id={id}"
 DBNL_WEG = {"note", "pb", "figure", "interpGrp", "interp", "xptr", "ptr", "fw"}  # niet van de auteur
 INSPRINGEN = "    "
@@ -56,8 +59,147 @@ START = re.compile(r"^\*\*\* ?START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*\*\
 EINDE = re.compile(r"^\*\*\* ?END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", re.M)
 
 
+HTML_BLOK = {"p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "pre", "blockquote",
+             "li", "dt", "dd", "tr", "td", "th", "ul", "ol", "table", "figure", "address"}
+HTML_LEEG = {"br", "hr", "img", "meta", "link", "input", "area", "base", "col", "embed",
+             "param", "source", "track", "wbr"}
+HTML_OVERSLAAN = {"head", "script", "style", "footer"}
+
+
+class _HtmlTekst(HTMLParser):
+    """Zet Gutenberg-HTML om naar blokken platte tekst, zonder kop en voet."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.blokken = []
+        self.kopblokken = []
+        self.regio = self.blokken
+        self.buffer = []
+        self.pre = 0
+        self.cursief = 0
+        self.overslaan = []  # open tags waarvan de inhoud wegvalt
+
+    def _flush(self):
+        if self.pre:
+            return
+        inhoud = "".join(self.buffer).replace("\u0001", "\n")
+        self.buffer = []
+        regels = [re.sub(r"[ \t]+", " ", regel).strip() for regel in inhoud.split("\n")]
+        tekst = "\n".join(regel for regel in regels if regel).strip()
+        if tekst:
+            self.regio.append(tekst)
+
+    def _flush_pre(self):
+        regels = [regel.rstrip() for regel in "".join(self.buffer).split("\n")]
+        self.buffer = []
+        while regels and not regels[0].strip():
+            regels.pop(0)
+        while regels and not regels[-1].strip():
+            regels.pop()
+        if regels:
+            self.regio.append("\n".join(regels))
+
+    def handle_starttag(self, tag, attrs):
+        attr = dict(attrs)
+        if self.overslaan:
+            if tag not in HTML_LEEG:
+                self.overslaan.append(tag)
+            return
+        if tag == "header":
+            self._flush()
+            self.regio = self.kopblokken
+            return
+        if tag in HTML_OVERSLAAN or attr.get("id") == "pg-footer":
+            self._flush()
+            self.overslaan.append(tag)
+            return
+        if tag == "pre":
+            self._flush()
+            self.pre += 1
+            self.buffer = []
+            return
+        if tag == "hr":
+            self._flush()
+            self.regio.append("* * *")
+            return
+        if tag == "br":
+            self.buffer.append("\n" if self.pre else "\u0001")
+            return
+        if tag in HTML_BLOK:
+            self._flush()
+            return
+        if tag in ("i", "em"):
+            if self.cursief == 0:
+                self.buffer.append("_")
+            self.cursief += 1
+        elif tag == "sup":
+            self.buffer.append("[")
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in HTML_LEEG:
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag):
+        if self.overslaan:
+            if tag in HTML_LEEG:
+                return
+            if tag in self.overslaan:
+                while self.overslaan and self.overslaan.pop() != tag:
+                    pass
+            return
+        if tag == "header":
+            self._flush()
+            self.regio = self.blokken
+            return
+        if tag == "pre":
+            if self.pre:
+                self._flush_pre()
+                self.pre -= 1
+            return
+        if tag in ("i", "em"):
+            if self.cursief:
+                self.cursief -= 1
+                if self.cursief == 0:
+                    self.buffer.append("_")
+            return
+        if tag == "sup":
+            self.buffer.append("]")
+            return
+        if tag in HTML_BLOK:
+            self._flush()
+
+    def handle_data(self, data):
+        if self.overslaan:
+            return
+        self.buffer.append(data if self.pre else re.sub(r"\s+", " ", data))
+
+    def sluit_af(self):
+        if self.pre:
+            self._flush_pre()
+        else:
+            self._flush()
+
+
+def uit_gutenberg_html(ruw):
+    """Geeft (kop, tekst): de velden uit de Gutenberg-kop en de tekst uit de HTML."""
+    parser = _HtmlTekst()
+    parser.feed(ruw)
+    parser.close()
+    parser.sluit_af()
+    tekst = "\n\n".join(parser.blokken) + "\n"
+    if not parser.blokken:
+        raise ValueError("geen tekst gevonden in de HTML")
+    kop = {}
+    for m in re.finditer(r"^([A-Za-z][\w ]*):\s*(.+)$", "\n".join(parser.kopblokken), re.M):
+        kop[m.group(1).lower()] = re.sub(r"\s+", " ", m.group(2)).strip()
+    return kop, tekst
+
+
 def uit_gutenberg(ruw):
     """Geeft (kop, tekst): de velden uit de Gutenberg-kop en de tekst zonder kop en licentie."""
+    if re.search(r"<html[\s>]|<!doctype\s+html", ruw, re.I):
+        return uit_gutenberg_html(ruw)
     ruw = ruw.replace("\r\n", "\n").lstrip("﻿")
     start, einde = START.search(ruw), EINDE.search(ruw)
     if not start or not einde:

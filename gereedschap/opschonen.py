@@ -9,6 +9,8 @@ alleen met --opnieuw, zodat je correcties niet verloren gaan.
 Wat het doet:
 - paginanummers en losse koppen/voetregels verdwijnen;
 - alinea's vóór de eerste `# `-kop die bij `schrap` passen verdwijnen (bijv. een titelpagina);
+- alles vóór `vanaf` en vanaf `tot` (reguliere expressies in boek.json) verdwijnt:
+  voorwerk met een herhaalde titel of nawerk van de bewerker;
 - een tekenkader van `|` en `___` wordt gewone tekst;
 - woorden die aan het eind van een regel zijn afgebroken worden weer heel, behalve als
   ze elders in de tekst met streepje staan (gouverneur-generaal) en nergens zonder,
@@ -119,6 +121,12 @@ def opschonen(ruw, instellingen=None):
     heelgemaakt = []
 
     tekst = ruw.replace("\r\n", "\n").replace("\r", "\n").replace("\f", "\n\n").replace("﻿", "")
+    for sleutel, snij in (("vanaf", lambda t, m: t[m.start():]), ("tot", lambda t, m: t[:m.start()])):
+        if patroon := instellingen.get(sleutel):
+            m = re.search(patroon, tekst)
+            if not m:
+                raise ValueError(f"'{sleutel}' in boek.json past nergens in bron.txt: {patroon!r}")
+            tekst = snij(tekst, m)
     regels = [r.rstrip() for r in tekst.split("\n")]
 
     # Hoe schrijft de auteur het binnen een regel? Zo weten we of een afgebroken
