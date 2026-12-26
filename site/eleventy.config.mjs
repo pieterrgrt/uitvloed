@@ -8,6 +8,7 @@ export default function (config) {
 
   config.addGlobalData('slogan', 'Nederlandse klassiekers als pocket van €\u00a010, gedrukt zodra 500 lezers een exemplaar hebben gereserveerd.');
   config.addGlobalData('bouwjaar', new Date().getFullYear());
+  config.addGlobalData('bouwdatum', new Date().toISOString());
   config.addGlobalData('site', { url: 'https://uitvloed.nl' });
 
   // De boeken met één status, voor de tellingen in het filter.
