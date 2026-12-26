@@ -39,8 +39,33 @@ export function laadReeks(map = HIER) {
   }
   return {
     ...reeks,
-    boeken,
+    boeken: vulAan(boeken, themas),
     inPreorder: boeken.filter((b) => b.status === 'pre-order').length,
     themas: themas.map((t) => ({ ...t, pad: `/verkennen/${t.slug}/`, boeken: boeken.filter((b) => b.thema === t.slug) })),
   };
+}
+
+// Buren op nummer (vorige = lager nummer) en hooguit drie andere boeken voor „Meer”:
+// eerst dezelfde auteur, dan hetzelfde thema. De verwezen boeken blijven kaal, zodat er geen kring ontstaat.
+function vulAan(boeken, themas) {
+  const opNummer = [...boeken].sort((a, b) => a.nummer - b.nummer);
+  const kaal = opNummer.map((b) => ({ ...b }));
+  const themaTitels = new Map(themas.map((t) => [t.slug, t.titel]));
+  const door = kaal.map((b, i) => {
+    const zelfdeAuteur = kaal.filter((x) => x !== b && x.auteur === b.auteur);
+    const zelfdeThema = b.thema ? kaal.filter((x) => x !== b && x.thema === b.thema && x.auteur !== b.auteur) : [];
+    const meer = [...zelfdeAuteur, ...zelfdeThema].slice(0, 3);
+    let meerKop = null;
+    if (meer.length) {
+      meerKop = zelfdeAuteur.length ? `Meer van ${b.auteur}` : `Meer in ${themaTitels.get(b.thema)}`;
+    }
+    return {
+      ...b,
+      vorige: i > 0 ? kaal[i - 1] : null,
+      volgende: i + 1 < kaal.length ? kaal[i + 1] : null,
+      meer,
+      meerKop,
+    };
+  });
+  return door.sort((a, b) => b.nummer - a.nummer);
 }
