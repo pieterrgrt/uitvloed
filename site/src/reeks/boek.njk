@@ -39,5 +39,25 @@ permalink: "{{ b.pad }}"
     {%- endif %}
     {% if b.status == 'pre-order' %}{{ uv.stappen(reeks.doel) }}{% endif %}
     {{ uv.gegevens(b, reeks.doel) }}
+    {%- if b.vorige or b.volgende %}
+    <nav class="uv-verder" aria-label="Andere boeken">
+      {%- if b.vorige %}
+      <a class="uv-verder-vorige" href="{{ b.vorige.pad }}">‹ {{ b.vorige.nummer | nr }} {{ b.vorige.titel }}</a>
+      {%- endif %}
+      {%- if b.volgende %}
+      <a class="uv-verder-volgende" href="{{ b.volgende.pad }}">{{ b.volgende.nummer | nr }} {{ b.volgende.titel }} ›</a>
+      {%- endif %}
+    </nav>
+    {%- endif %}
+    {%- if b.meer | length %}
+    <section class="uv-meer" aria-labelledby="meer-kop">
+      <h2 class="uv-tussenkop" id="meer-kop">{{ b.meerKop }}</h2>
+      <div class="uv-grid">
+        {%- for ander in b.meer %}
+        {{ uv.item(ander, reeks.doel) }}
+        {%- endfor %}
+      </div>
+    </section>
+    {%- endif %}
   </div>
 </div>

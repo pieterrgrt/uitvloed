@@ -196,6 +196,12 @@ a:hover { text-decoration-thickness: 2px; }
 .uv-book-side > .uv-note { margin-top: 20px; }
 .uv-book-main { padding-top: 44px; }
 .uv-book-main .uv-body, .uv-book-main .uv-steps { margin: 28px 0 36px; }
+.uv-verder { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin: 36px 0 0; padding-top: 8px; border-top: 2px solid var(--wijn); max-width: 560px; }
+.uv-verder a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; overflow-wrap: anywhere; }
+.uv-verder a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.uv-verder-volgende { margin-left: auto; text-align: right; }
+.uv-meer { margin-top: 36px; }
+.uv-meer .uv-tussenkop { margin-bottom: 20px; }
 @media (min-width: 861px) {
   .uv-boekkop .uv-kopveld-in { min-height: 380px; padding-left: calc(var(--gutter) + 400px); }
   .uv-book-side { margin-top: -290px; }
