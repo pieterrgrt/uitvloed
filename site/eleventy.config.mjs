@@ -19,6 +19,9 @@ export default function (config) {
     await bouwOg(dir.output);
   });
 
+  // Zoektekst voor het zoekveld op /reeks/: kleine letters, zonder accenten.
+  config.addFilter('zoektekst', (tekst) => String(tekst ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
+
   // № 07
   config.addFilter('nr', (n) => '№ ' + String(n).padStart(2, '0'));
   config.addFilter('pct', (aantal, doel) => Math.min(100, Math.round((aantal / doel) * 100)));
