@@ -341,6 +341,25 @@ test('een bedrag breekt niet af na €', { skip: overslaan }, () => {
   assert.deepEqual(fout, []);
 });
 
+test('de eerste boekpagina heeft alleen een volgende titel, de laatste alleen een vorige', { skip: overslaan }, () => {
+  const eerste = readFileSync(join(UITVOER_MAP, 'reeks', '10-max-havelaar', 'index.html'), 'utf8');
+  assert.ok(eerste.includes('aria-label="Andere boeken"'));
+  assert.ok(eerste.includes('/reeks/11-de-kleine-johannes/'));
+  assert.ok(!eerste.includes('uv-verder-vorige'));
+  const laatste = readFileSync(join(UITVOER_MAP, 'reeks', '22-een-nest-menschen', 'index.html'), 'utf8');
+  assert.ok(laatste.includes('aria-label="Andere boeken"'));
+  assert.ok(laatste.includes('uv-verder-vorige'));
+  assert.ok(!laatste.includes('uv-verder-volgende'));
+});
+
+test('een boek met een thema toont meer boeken, niet zichzelf', { skip: overslaan }, () => {
+  const html = readFileSync(join(UITVOER_MAP, 'reeks', '11-de-kleine-johannes', 'index.html'), 'utf8');
+  const meer = html.slice(html.indexOf('<section class="uv-meer"'));
+  assert.ok(meer.includes('Meer in De Tachtigers'));
+  assert.ok(meer.includes('/reeks/16-mei/') && meer.includes('/reeks/19-een-liefde/'));
+  assert.ok(!meer.includes('/reeks/11-de-kleine-johannes/'));
+});
+
 test('elk item op /reeks/ heeft data-zoek en het zoekveld heeft een label', { skip: overslaan }, () => {
   const bestand = join(UITVOER_MAP, 'reeks', 'index.html');
   const pagina = perBestand.get(bestand);

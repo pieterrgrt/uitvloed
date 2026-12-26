@@ -40,3 +40,43 @@ test('een thema bevat precies de boeken met dat thema', (t) => {
   assert.equal(reeks.themas[0].pad, '/verkennen/een/');
   assert.equal(reeks.inPreorder, 1);
 });
+
+test('vorige en volgende volgen het nummer, ook over gaten heen', (t) => {
+  const reeks = metReeks(t, {}, [boek(10), boek(12), boek(15)])();
+  const opNummer = [...reeks.boeken].sort((a, b) => a.nummer - b.nummer);
+  assert.equal(opNummer[0].vorige, null);
+  assert.equal(opNummer[0].volgende.nummer, 12);
+  assert.equal(opNummer[1].vorige.nummer, 10);
+  assert.equal(opNummer[1].volgende.nummer, 15);
+  assert.equal(opNummer[2].vorige.nummer, 12);
+  assert.equal(opNummer[2].volgende, null);
+});
+
+test('een reeks van één boek heeft geen vorige en geen volgende', (t) => {
+  const reeks = metReeks(t, {}, [boek(1)])();
+  assert.equal(reeks.boeken[0].vorige, null);
+  assert.equal(reeks.boeken[0].volgende, null);
+});
+
+test('meer toont eerst zelfde auteur en dan zelfde thema, hooguit drie, nooit het boek zelf', (t) => {
+  const themas = [{ slug: 'een', titel: 'Een' }];
+  const reeks = metReeks(t, { themas }, [
+    boek(1, { auteur: 'A', thema: 'een' }),
+    boek(2, { auteur: 'A', thema: 'een' }),
+    boek(3, { auteur: 'B', thema: 'een' }),
+    boek(4, { auteur: 'C', thema: 'een' }),
+    boek(5, { auteur: 'D', thema: 'een' }),
+    boek(6, { auteur: 'E' }),
+  ])();
+  const perNummer = new Map(reeks.boeken.map((b) => [b.nummer, b]));
+
+  assert.deepEqual(perNummer.get(1).meer.map((b) => b.nummer), [2, 3, 4]);
+  assert.ok(perNummer.get(1).meer.every((b) => b.nummer !== 1));
+  assert.equal(perNummer.get(1).meerKop, 'Meer van A');
+
+  assert.deepEqual(perNummer.get(3).meer.map((b) => b.nummer), [1, 2, 4]);
+  assert.equal(perNummer.get(3).meerKop, 'Meer in Een');
+
+  assert.deepEqual(perNummer.get(6).meer, []);
+  assert.equal(perNummer.get(6).meerKop, null);
+});
