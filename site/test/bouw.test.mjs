@@ -256,6 +256,23 @@ test('een bedrag breekt niet af na €', { skip: overslaan }, () => {
   assert.deepEqual(fout, []);
 });
 
+test('elk item op /reeks/ heeft data-zoek en het zoekveld heeft een label', { skip: overslaan }, () => {
+  const bestand = join(UITVOER_MAP, 'reeks', 'index.html');
+  const pagina = perBestand.get(bestand);
+  assert.ok(pagina, '_site/reeks/index.html ontbreekt');
+  const html = readFileSync(bestand, 'utf8');
+  const items = [...html.matchAll(/<a\b[^>]*\bclass="[^"]*\buv-item\b[^"]*"[^>]*>/g)].map((m) => m[0]);
+  assert.ok(items.length > 1, 'geen catalogusitems op /reeks/');
+  for (const item of items) {
+    const match = item.match(/\bdata-zoek="([^"]*)"/);
+    assert.ok(match && match[1].trim(), `item zonder data-zoek: ${item}`);
+  }
+  const zoek = pagina.inputs.find((i) => i.attrs.type?.waarde === 'search');
+  assert.ok(zoek, 'zoekveld ontbreekt op /reeks/');
+  const id = zoek.attrs.id?.waarde;
+  assert.ok(id && pagina.labels.some((l) => l.voor === id), 'zoekveld heeft geen <label for>');
+});
+
 test('de letters van de deelbeelden staan in site/', () => {
   // Buiten site/ zijn ze er bij de bouw op de server niet, en dan blijft de tekst in het beeld weg.
   for (const f of FONTS) assert.ok(f.startsWith(SITE_MAP) && existsSync(f), `${f} ontbreekt`);
