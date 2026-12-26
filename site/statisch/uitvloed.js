@@ -90,16 +90,51 @@
     });
   });
 
-  // Filter op de reekspagina.
-  $$('[data-filter]').forEach(function (knop) {
-    knop.addEventListener('click', function () {
-      var f = knop.dataset.filter;
-      $$('[data-filter]').forEach(function (k) { k.setAttribute('aria-pressed', String(k === knop)); });
-      $$('#catalogus .uv-item').forEach(function (el) {
-        el.hidden = f !== 'alles' && el.dataset.status !== f && !(f === 'verschenen' && el.dataset.status === 'uitverkocht');
+  // Filter en zoeken op de reekspagina.
+  var catalogus = $('#catalogus');
+  var zoekveld = $('#catalogus-zoek');
+  var zoekmelding = $('[data-zoekmelding]');
+  var actieveFilter = 'alles';
+  var catalogusItems = catalogus ? $$('.uv-item', catalogus) : [];
+
+  function zonderAccenten(tekst) {
+    return String(tekst || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function toonCatalogus() {
+    if (!catalogus) return;
+    var ruw = zoekveld ? zoekveld.value.trim() : '';
+    var zoek = zonderAccenten(ruw);
+    var zichtbaar = 0;
+    catalogusItems.forEach(function (el) {
+      var statusPast = actieveFilter === 'alles' || el.dataset.status === actieveFilter ||
+        (actieveFilter === 'verschenen' && el.dataset.status === 'uitverkocht');
+      var zoekPast = !zoek || zonderAccenten(el.dataset.zoek).indexOf(zoek) !== -1;
+      el.hidden = !(statusPast && zoekPast);
+      if (!el.hidden) zichtbaar += 1;
+    });
+    if (zoekmelding) {
+      zoekmelding.textContent = zoek && zichtbaar === 0
+        ? 'Geen boek gevonden voor \u2018' + ruw + '\u2019'
+        : (zichtbaar === 1 ? '1 boek' : zichtbaar + ' boeken');
+    }
+  }
+
+  if (catalogus) {
+    $$('[data-zoekveld]').forEach(function (el) { el.hidden = false; });
+    if (zoekveld) zoekveld.hidden = false;
+    if (zoekmelding) zoekmelding.hidden = false;
+    $$('[data-filter]').forEach(function (knop) {
+      knop.addEventListener('click', function () {
+        actieveFilter = knop.dataset.filter;
+        if (actieveFilter === 'alles' && zoekveld) zoekveld.value = '';
+        $$('[data-filter]').forEach(function (k) { k.setAttribute('aria-pressed', String(k === knop)); });
+        toonCatalogus();
       });
     });
-  });
+    if (zoekveld) zoekveld.addEventListener('input', toonCatalogus);
+    toonCatalogus();
+  }
 
   // Woordmerk in de voettekst vloeit uit en wordt scherp zodra het in beeld komt.
   var merk = $('[data-uitvloei]');

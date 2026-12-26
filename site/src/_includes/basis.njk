@@ -7,6 +7,7 @@
 <title>{{ titel }}</title>
 <meta name="description" content="{{ beschrijving or slogan }}">
 <link rel="canonical" href="{{ site.url }}{{ page.url }}">
+<link rel="alternate" type="application/atom+xml" title="uitvloed" href="/feed.xml">
 {%- if ogbeeld %}
 <meta property="og:type" content="{{ 'book' if b else 'website' }}">
 <meta property="og:site_name" content="uitvloed">

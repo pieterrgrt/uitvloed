@@ -8,6 +8,7 @@ export default function (config) {
 
   config.addGlobalData('slogan', 'Nederlandse klassiekers als pocket van €\u00a010, gedrukt zodra 500 lezers een exemplaar hebben gereserveerd.');
   config.addGlobalData('bouwjaar', new Date().getFullYear());
+  config.addGlobalData('bouwdatum', new Date().toISOString());
   config.addGlobalData('site', { url: 'https://uitvloed.nl' });
 
   // De boeken met één status, voor de tellingen in het filter.
@@ -17,6 +18,9 @@ export default function (config) {
   config.on('eleventy.after', async ({ dir }) => {
     await bouwOg(dir.output);
   });
+
+  // Zoektekst voor het zoekveld op /reeks/: kleine letters, zonder accenten.
+  config.addFilter('zoektekst', (tekst) => String(tekst ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
 
   // № 07
   config.addFilter('nr', (n) => '№ ' + String(n).padStart(2, '0'));

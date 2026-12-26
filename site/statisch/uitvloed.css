@@ -176,7 +176,14 @@ a:hover { text-decoration-thickness: 2px; }
 .uv-item-status { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: var(--wijn); margin-top: 16px; }
 .uv-item-meta { font-family: var(--font-serif); font-size: 17px; line-height: 1.25; color: var(--muted); margin-top: 2px; }
 
-/* Filter */
+/* Filter en zoeken */
+.uv-zoek { margin-bottom: 24px; }
+.uv-zoek[hidden] { display: none; }
+.uv-zoek label { display: block; margin-bottom: 6px; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: var(--wijn); }
+.uv-zoekveld { width: 100%; max-width: 460px; appearance: none; -webkit-appearance: none; font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 0 16px; border-radius: 0; border: 2px solid var(--wijn); background: transparent; color: var(--ink); caret-color: var(--wijn); }
+.uv-zoekveld[hidden], .uv-zoekmelding[hidden] { display: none; }
+.uv-zoekveld::placeholder { color: var(--muted); opacity: 1; }
+.uv-zoekmelding { margin: 8px 0 0; }
 .uv-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 34px; }
 .uv-chip { font: inherit; min-height: 44px; padding: 0 16px; border-radius: 0; border: 2px solid var(--wijn); background: transparent; color: var(--wijn); font-size: 15px; font-weight: 700; cursor: pointer; }
 .uv-chip:hover { background: var(--goud); }

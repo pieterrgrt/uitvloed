@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import {
   SITE_MAP, UITVOER_MAP, decodeer, doelBestand, leesPaginas, pngMaat, regelVan,
 } from './hulp.mjs';
-import { boekPad } from '../reeks.mjs';
+import { boekPad, laadReeks } from '../reeks.mjs';
 import { FONTS } from '../og.mjs';
 
 const SITE_URL = 'https://uitvloed.nl';
@@ -219,6 +219,91 @@ function controleerOg() {
   return fouten;
 }
 
+// Gaat de XML na zoals een parser dat doet: tags sluiten in de juiste volgorde, geen losse < of &.
+function xmlFouten(xml) {
+  const fouten = [];
+  const meld = (index, tekst) => fouten.push(`_site/feed.xml:${regelVan(xml, index)}: ${tekst}`);
+  const controleerEntiteiten = (tekst, begin) => {
+    for (const m of tekst.matchAll(/&/g)) {
+      if (!/^&(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);/.test(tekst.slice(m.index))) {
+        meld(begin + m.index, 'losse & (niet als entiteit ge-escaped)');
+      }
+    }
+  };
+  const stapel = [];
+  let i = 0;
+  while (i < xml.length) {
+    const lt = xml.indexOf('<', i);
+    const eindTekst = lt === -1 ? xml.length : lt;
+    controleerEntiteiten(xml.slice(i, eindTekst), i);
+    if (lt === -1) break;
+    const rest = xml.slice(lt, lt + 3);
+    if (xml.startsWith('<!--', lt)) {
+      const eind = xml.indexOf('-->', lt + 4);
+      if (eind === -1) { meld(lt, 'commentaar is niet gesloten'); break; }
+      i = eind + 3;
+      continue;
+    }
+    if (rest === '<?x') {
+      const eind = xml.indexOf('?>', lt);
+      if (eind === -1) { meld(lt, 'verklaring is niet gesloten'); break; }
+      i = eind + 2;
+      continue;
+    }
+    const m = /^<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[A-Za-z_][\w:.-]*\s*=\s*"[^"]*")*)\s*(\/?)>/.exec(xml.slice(lt));
+    if (!m) {
+      meld(lt, 'losse < of ongeldige tag');
+      i = lt + 1;
+      continue;
+    }
+    controleerEntiteiten(m[0], lt);
+    const [, sluit, naam, , leeg] = m;
+    if (sluit) {
+      const open = stapel.pop();
+      if (open !== naam) meld(lt, `</${naam}> sluit <${open ?? 'niets'}>`);
+    } else if (!leeg) {
+      stapel.push(naam);
+    }
+    i = lt + m[0].length;
+  }
+  for (const naam of stapel) meld(0, `<${naam}> is niet gesloten`);
+  return fouten;
+}
+
+test('Atom-feed is goed gevormde XML met een entry per boek', { skip: overslaan }, () => {
+  const bestand = join(UITVOER_MAP, 'feed.xml');
+  assert.ok(existsSync(bestand), '_site/feed.xml ontbreekt');
+  const xml = readFileSync(bestand, 'utf8');
+  const fouten = xmlFouten(xml);
+  assert.equal(fouten.length, 0, `\n${fouten.join('\n')}`);
+  assert.match(xml, /<feed\b[^>]*xmlns="http:\/\/www\.w3\.org\/2005\/Atom"/);
+
+  const boeken = laadReeks().boeken;
+  const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => m[1]);
+  assert.equal(entries.length, boeken.length, 'aantal entries wijkt af van het aantal boeken');
+
+  boeken.forEach((boek, i) => {
+    const entry = entries[i];
+    const verwachteTitel = `№ ${String(boek.nummer).padStart(2, '0')} ${boek.titel} — ${boek.auteur}`;
+    const titel = /<title>([\s\S]*?)<\/title>/.exec(entry)?.[1];
+    assert.equal(decodeer(titel ?? ''), verwachteTitel);
+    const id = decodeer(/<id>([\s\S]*?)<\/id>/.exec(entry)?.[1] ?? '');
+    const link = decodeer(/<link\b[^>]*href="([^"]*)"/.exec(entry)?.[1] ?? '');
+    assert.equal(link, `${SITE_URL}${boek.pad}`);
+    assert.equal(id, link);
+    assert.equal(decodeer(/<summary>([\s\S]*?)<\/summary>/.exec(entry)?.[1] ?? ''), boek.kort);
+    const doel = doelBestand(UITVOER_MAP, link.slice(SITE_URL.length));
+    assert.ok(doel, `entry-link ${link} bestaat niet in _site/`);
+  });
+});
+
+test('elke pagina heeft de autodiscovery-link naar de Atom-feed', { skip: overslaan }, () => {
+  const ontbreekt = paginas.filter((p) => ![...p.html.matchAll(/<link\b[^>]*>/gi)].some((m) =>
+    /\brel="alternate"/.test(m[0]) && /type="application\/atom\+xml"/.test(m[0]) && /href="\/feed\.xml"/.test(m[0])))
+    .map((p) => p.rel);
+  assert.deepEqual(ontbreekt, []);
+});
+
 test('pagina-controles op de gebouwde site', { skip: overslaan }, async (t) => {
   for (const pagina of paginas) {
     await t.test(pagina.url, () => {
@@ -273,6 +358,23 @@ test('een boek met een thema toont meer boeken, niet zichzelf', { skip: overslaa
   assert.ok(meer.includes('Meer in De Tachtigers'));
   assert.ok(meer.includes('/reeks/16-mei/') && meer.includes('/reeks/19-een-liefde/'));
   assert.ok(!meer.includes('/reeks/11-de-kleine-johannes/'));
+});
+
+test('elk item op /reeks/ heeft data-zoek en het zoekveld heeft een label', { skip: overslaan }, () => {
+  const bestand = join(UITVOER_MAP, 'reeks', 'index.html');
+  const pagina = perBestand.get(bestand);
+  assert.ok(pagina, '_site/reeks/index.html ontbreekt');
+  const html = readFileSync(bestand, 'utf8');
+  const items = [...html.matchAll(/<a\b[^>]*\bclass="[^"]*\buv-item\b[^"]*"[^>]*>/g)].map((m) => m[0]);
+  assert.ok(items.length > 1, 'geen catalogusitems op /reeks/');
+  for (const item of items) {
+    const match = item.match(/\bdata-zoek="([^"]*)"/);
+    assert.ok(match && match[1].trim(), `item zonder data-zoek: ${item}`);
+  }
+  const zoek = pagina.inputs.find((i) => i.attrs.type?.waarde === 'search');
+  assert.ok(zoek, 'zoekveld ontbreekt op /reeks/');
+  const id = zoek.attrs.id?.waarde;
+  assert.ok(id && pagina.labels.some((l) => l.voor === id), 'zoekveld heeft geen <label for>');
 });
 
 test('de letters van de deelbeelden staan in site/', () => {

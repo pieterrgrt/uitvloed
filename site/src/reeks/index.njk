@@ -9,6 +9,11 @@ permalink: /reeks/
 {{ uv.kopveld("De reeks", "Een boek gaat naar de drukker zodra er genoeg reserveringen zijn. Het kost € 10; van sommige titels is de prijs nog niet bekend.", "R") }}
 <div class="wrap uv-pagina">
   {{ uv.geenPreorder(reeks) }}
+  <div class="uv-zoek" data-zoekveld hidden>
+    <label for="catalogus-zoek">Zoek op titel of auteur</label>
+    <input class="uv-zoekveld" id="catalogus-zoek" type="search" autocomplete="off" enterkeyhint="search" aria-controls="catalogus" hidden>
+    <p class="uv-melding uv-zoekmelding" aria-live="polite" data-zoekmelding hidden></p>
+  </div>
   {%- set filters = [] %}
   {%- for f in [["pre-order", "In pre-order"], ["verschenen", "Verschenen"], ["binnenkort", "Binnenkort"], ["uitverkocht", "Uitverkocht"]] %}
   {%- set aantal = reeks.boeken | metStatus(f[0]) | length %}
