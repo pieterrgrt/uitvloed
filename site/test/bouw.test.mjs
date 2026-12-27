@@ -392,6 +392,14 @@ test('elk item op /reeks/ heeft data-zoek en het zoekveld heeft een label', { sk
   assert.ok(id && pagina.labels.some((l) => l.voor === id), 'zoekveld heeft geen <label for>');
 });
 
+test('de afdrukstijl verbergt knoppen binnen @media print', () => {
+  const css = readFileSync(join(SITE_MAP, 'statisch', 'uitvloed.css'), 'utf8');
+  const begin = css.indexOf('@media print');
+  assert.ok(begin >= 0, 'uitvloed.css heeft geen @media print-blok');
+  const blok = css.slice(begin);
+  assert.match(blok, /\.uv-btn\b[^{}]*\{[^}]*display:\s*none/, '@media print verbergt .uv-btn niet');
+});
+
 test('/reeks/ laadt zoekadres.js vóór uitvloed.js', { skip: overslaan }, () => {
   const html = readFileSync(join(UITVOER_MAP, 'reeks', 'index.html'), 'utf8');
   const zoek = html.indexOf('<script src="/zoekadres.js" defer></script>');
