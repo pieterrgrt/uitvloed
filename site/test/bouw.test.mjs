@@ -352,6 +352,21 @@ test('de eerste boekpagina heeft alleen een volgende titel, de laatste alleen ee
   assert.ok(!laatste.includes('uv-verder-volgende'));
 });
 
+test('een boek met een opening toont Begin van het boek, een boek zonder opening niet', { skip: overslaan }, () => {
+  const html = readFileSync(join(UITVOER_MAP, 'reeks', '10-max-havelaar', 'index.html'), 'utf8');
+  assert.ok(html.includes('Begin van het boek'));
+  const begin = html.slice(html.indexOf('<section class="uv-begin"'));
+  const eersteAlinea = readFileSync(join(SITE_MAP, 'statisch', 'openingen', '10.txt'), 'utf8')
+    .split(/\r?\n\s*\r?\n/)[0].trim();
+  const eersteP = /<div class="uv-begin-tekst"><p>([\s\S]*?)<\/p>/.exec(begin)?.[1];
+  assert.equal(decodeer(eersteP ?? ''), eersteAlinea, 'eerste alinea staat niet op de boekpagina');
+  assert.ok(begin.includes('Volgt de tekst van: vijfde druk, 1881'));
+
+  const zonder = readFileSync(join(UITVOER_MAP, 'reeks', '16-mei', 'index.html'), 'utf8');
+  assert.ok(!zonder.includes('Begin van het boek'));
+  assert.ok(!zonder.includes('uv-begin'));
+});
+
 test('een boek met een thema toont meer boeken, niet zichzelf', { skip: overslaan }, () => {
   const html = readFileSync(join(UITVOER_MAP, 'reeks', '11-de-kleine-johannes', 'index.html'), 'utf8');
   const meer = html.slice(html.indexOf('<section class="uv-meer"'));
@@ -383,6 +398,14 @@ test('de afdrukstijl verbergt knoppen binnen @media print', () => {
   assert.ok(begin >= 0, 'uitvloed.css heeft geen @media print-blok');
   const blok = css.slice(begin);
   assert.match(blok, /\.uv-btn\b[^{}]*\{[^}]*display:\s*none/, '@media print verbergt .uv-btn niet');
+});
+
+test('/reeks/ laadt zoekadres.js vóór uitvloed.js', { skip: overslaan }, () => {
+  const html = readFileSync(join(UITVOER_MAP, 'reeks', 'index.html'), 'utf8');
+  const zoek = html.indexOf('<script src="/zoekadres.js" defer></script>');
+  const uit = html.indexOf('<script src="/uitvloed.js" defer></script>');
+  assert.ok(zoek !== -1, 'zoekadres.js wordt niet geladen');
+  assert.ok(uit !== -1 && zoek < uit, 'zoekadres.js moet vóór uitvloed.js komen');
 });
 
 test('de letters van de deelbeelden staan in site/', () => {

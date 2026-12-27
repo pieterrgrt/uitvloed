@@ -120,19 +120,29 @@
     }
   }
 
+  function schrijfAdres() {
+    history.replaceState(null, '', schrijfZoekadres({ q: zoekveld ? zoekveld.value : '', filter: actieveFilter }));
+  }
+
   if (catalogus) {
+    var filterKnoppen = $$('[data-filter]');
+    var begin = leesZoekadres(location.search, filterKnoppen.map(function (k) { return k.dataset.filter; }));
+    actieveFilter = begin.filter;
+    if (zoekveld) zoekveld.value = begin.q;
     $$('[data-zoekveld]').forEach(function (el) { el.hidden = false; });
     if (zoekveld) zoekveld.hidden = false;
     if (zoekmelding) zoekmelding.hidden = false;
-    $$('[data-filter]').forEach(function (knop) {
+    filterKnoppen.forEach(function (knop) {
+      knop.setAttribute('aria-pressed', String(knop.dataset.filter === actieveFilter));
       knop.addEventListener('click', function () {
         actieveFilter = knop.dataset.filter;
         if (actieveFilter === 'alles' && zoekveld) zoekveld.value = '';
-        $$('[data-filter]').forEach(function (k) { k.setAttribute('aria-pressed', String(k === knop)); });
+        filterKnoppen.forEach(function (k) { k.setAttribute('aria-pressed', String(k === knop)); });
         toonCatalogus();
+        schrijfAdres();
       });
     });
-    if (zoekveld) zoekveld.addEventListener('input', toonCatalogus);
+    if (zoekveld) zoekveld.addEventListener('input', function () { toonCatalogus(); schrijfAdres(); });
     toonCatalogus();
   }
 

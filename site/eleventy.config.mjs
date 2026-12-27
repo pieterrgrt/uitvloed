@@ -1,5 +1,7 @@
 // Eleventy bouwt de site van uitvloed uit src/ naar _site/. Boeken staan in boeken/, één bestand per titel.
+import { readFileSync } from 'node:fs';
 import { bouwOg } from './og.mjs';
+import { openingPad } from './openingen.mjs';
 export default function (config) {
   config.addPassthroughCopy({ statisch: '/' });
   config.addWatchTarget('boeken/');
@@ -26,6 +28,10 @@ export default function (config) {
   config.addFilter('nr', (n) => '№ ' + String(n).padStart(2, '0'));
   config.addFilter('pct', (aantal, doel) => Math.min(100, Math.round((aantal / doel) * 100)));
   config.addFilter('nummer', (lijst, n) => lijst.find((b) => b.nummer === n));
+
+  // De eerste bladzijde van een boek, als alinea's gescheiden door een witregel.
+  config.addFilter('openingalineas', (nummer) => readFileSync(openingPad(nummer), 'utf8')
+    .split(/\r?\n\s*\r?\n/).map((r) => r.trim()).filter(Boolean));
   return {
     dir: { input: 'src', includes: '_includes', data: '_data', output: '_site' },
     templateFormats: ['njk'],
