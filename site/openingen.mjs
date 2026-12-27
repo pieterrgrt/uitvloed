@@ -12,13 +12,13 @@ const LENGTE = 14000;
 
 export const openingPad = (nummer) => join(HIER, 'statisch/openingen', `${nummer}.txt`);
 
-// Lopende tekst vanaf `begin`: zonder koppen, scènewissels, cursiefstreepjes en nootnummers, tot een hele zin.
+// Lopende tekst vanaf `begin`: zonder koppen, spreker-@ bij toneel, scènewissels, cursiefstreepjes en nootnummers, tot een hele zin.
 export function maakOpening(tekst, begin, lengte = LENGTE) {
   const start = tekst.indexOf(begin);
   if (start < 0) throw new Error(`"${begin}" staat niet in de tekst.`);
   const loop = tekst.slice(start, start + lengte * 2).split('\n')
     .filter((r) => !/^(#|\*\*\*\s*$)/.test(r))
-    .map((r) => r.replace(/^>\s?/, ''))
+    .map((r) => r.replace(/^>\s?/, '').replace(/^@/, ''))
     .join(' ')
     .replace(/_/g, '')
     .replace(/\[\d+\]/g, '')

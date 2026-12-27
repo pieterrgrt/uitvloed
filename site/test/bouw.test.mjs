@@ -379,9 +379,17 @@ test('een boek met een opening toont Begin van het boek, een boek zonder opening
   assert.equal(decodeer(eersteP ?? ''), eersteAlinea, 'eerste alinea staat niet op de boekpagina');
   assert.ok(begin.includes('Volgt de tekst van: vijfde druk, 1881'));
 
-  const zonder = readFileSync(join(UITVOER_MAP, 'reeks', '16-mei', 'index.html'), 'utf8');
-  assert.ok(!zonder.includes('Begin van het boek'));
-  assert.ok(!zonder.includes('uv-begin'));
+});
+
+test('boeken 13–22 tonen Begin van het boek, maar staan niet op de hoofdpagina', { skip: overslaan }, () => {
+  const html = readFileSync(join(UITVOER_MAP, 'reeks', '14-een-nagelaten-bekentenis', 'index.html'), 'utf8');
+  assert.ok(html.includes('Begin van het boek'));
+  const tekst = readFileSync(join(SITE_MAP, 'statisch', 'openingen', '14.txt'), 'utf8');
+  assert.ok(html.includes(tekst.split(' ').slice(0, 5).join(' ')), 'eerste woorden staan niet op de boekpagina');
+
+  const hoofd = readFileSync(join(UITVOER_MAP, 'index.html'), 'utf8');
+  assert.ok(!hoofd.includes('data-boek="14"'));
+  assert.deepEqual([...hoofd.matchAll(/class="uv-opening" data-boek="(\d+)"/g)].map((m) => m[1]).sort(), ['10', '11', '12']);
 });
 
 test('een boek met een thema toont meer boeken, niet zichzelf', { skip: overslaan }, () => {
