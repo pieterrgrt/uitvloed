@@ -285,3 +285,22 @@ textarea.uv-field { padding: 12px 14px; line-height: 1.4; resize: vertical; }
   .uv-footer-merk.is-binnen { animation: none; }
   .uv-item .uv-cover-sm, .uv-btn { transition: none; }
 }
+
+/* Afdrukken of opslaan als pdf: alleen de inhoud, zwart op wit */
+@page { margin: 18mm; }
+@media print {
+  html, body { background: #fff; color: #000; }
+  body, .uv-lead, .uv-intro, .uv-body, .uv-note, .uv-sub, .uv-gegevens, .uv-steps-grid li, .uv-theme-line { font-size: 11pt; line-height: 1.45; }
+
+  .skip, .uv-nav, .uv-crumbs, .uv-verder, .uv-footer, .uv-btn, .uv-chips, .uv-chip, .uv-zoek, .uv-zoekveld, [data-zoekveld], [data-annuleer] { display: none; }
+
+  .uv-kopveld { background: none; color: #000; border-bottom: 1pt solid #000; break-inside: avoid; break-after: avoid; }
+  .uv-kopveld-in { min-height: 0; padding-block: 0 8pt; }
+  .uv-kopveld-in::before { display: none; }
+  .uv-pagetitle, .uv-title, .uv-kop, .uv-tussenkop, a { color: #000; }
+
+  main a[href^="http"]::after { content: " (" attr(href) ")"; }
+
+  .uv-cover, .uv-gegevens, .uv-gegevens div { break-inside: avoid; }
+  .uv-book-main > :first-child, .uv-pagina > :first-child { break-before: avoid; }
+}
