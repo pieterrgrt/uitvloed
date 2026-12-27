@@ -6,12 +6,28 @@ import { fileURLToPath } from 'node:url';
 
 const HIER = fileURLToPath(new URL('.', import.meta.url));
 const VERPLICHT = ['nummer', 'titel', 'auteur', 'jaar', 'kort', 'status', 'kleur'];
+// Zonder deze drie kan een boek niet open voor reserveren.
+const VOOR_PREORDER = ['prijs', 'drempel', 'einddatum'];
+const STANDAARDPRIJS = 10;
 const STATUSSEN = ['pre-order', 'verschenen', 'binnenkort', 'uitverkocht'];
 
 // /reeks/07-de-stille-kade/
 export const boekSlug = (b) => String(b.nummer).padStart(2, '0') + '-' + b.titel.toLowerCase()
   .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const boekPad = (b) => `/reeks/${boekSlug(b)}/`;
+
+// Een bestaande dag als jjjj-mm-dd; 2027-02-30 valt af.
+function isDatum(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
+}
+
+// Reserveren kan tot en met de einddatum, Nederlandse tijd.
+export function reserverenOpen(b, nu = new Date()) {
+  if (b.status !== 'pre-order') return false;
+  return !b.einddatum || nu.toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }) <= b.einddatum;
+}
 
 export function laadReeks(map = HIER) {
   const reeks = JSON.parse(readFileSync(join(map, 'reeks.json'), 'utf8'));
@@ -26,7 +42,16 @@ export function laadReeks(map = HIER) {
     if (b.thema && !themas.some((t) => t.slug === b.thema)) throw new Error(`boeken/${f}: thema ${b.thema} staat niet in reeks.json.`);
     if (!STATUSSEN.includes(b.status)) throw new Error(`boeken/${f}: status moet een van ${STATUSSEN.join(', ')} zijn.`);
     if (b.prijsbekend === false && b.status !== 'binnenkort') throw new Error(`boeken/${f}: zonder prijs kan alleen bij status binnenkort.`);
-    return { ...b, slug: boekSlug(b), pad: boekPad(b) };
+    for (const v of ['prijs', 'drempel']) {
+      if (b[v] !== undefined && !(typeof b[v] === 'number' && b[v] > 0)) throw new Error(`boeken/${f}: ${v} moet een getal boven 0 zijn.`);
+    }
+    if (b.drempel !== undefined && !Number.isInteger(b.drempel)) throw new Error(`boeken/${f}: drempel moet een heel getal zijn.`);
+    if (b.einddatum !== undefined && !isDatum(b.einddatum)) throw new Error(`boeken/${f}: einddatum moet een datum als 2027-03-31 zijn.`);
+    if (b.status === 'pre-order') {
+      const open = VOOR_PREORDER.filter((v) => b[v] === undefined);
+      if (open.length) throw new Error(`boeken/${f}: status pre-order kan pas met ${open.join(', ')}.`);
+    }
+    return { ...b, prijs: b.prijs ?? STANDAARDPRIJS, drempel: b.drempel ?? reeks.doel, slug: boekSlug(b), pad: boekPad(b) };
   }).sort((a, b) => b.nummer - a.nummer);
 
   const dubbel = boeken.find((b, i) => boeken.findIndex((c) => c.nummer === b.nummer) !== i);

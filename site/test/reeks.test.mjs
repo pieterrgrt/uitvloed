@@ -4,9 +4,11 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { laadReeks } from '../reeks.mjs';
+import { laadReeks, reserverenOpen } from '../reeks.mjs';
 
 const boek = (nummer, extra = {}) => ({ nummer, titel: `Boek ${nummer}`, auteur: 'A', jaar: 1900, kort: 'k', status: 'binnenkort', kleur: 'reeks-04', ...extra });
+
+const open = { status: 'pre-order', prijs: 12.5, drempel: 200, einddatum: '2027-03-31' };
 
 function metReeks(t, reeks, boeken) {
   const map = mkdtempSync(join(tmpdir(), 'reeks-'));
@@ -34,8 +36,33 @@ test('een boek zonder prijs kan alleen binnenkort zijn', (t) => {
   assert.equal(metReeks(t, {}, [boek(1, { prijsbekend: false })])().boeken.length, 1);
 });
 
+test('reserveren kan pas met prijs, drempel en einddatum', (t) => {
+  for (const veld of ['prijs', 'drempel', 'einddatum']) {
+    assert.throws(metReeks(t, {}, [boek(1, { ...open, [veld]: undefined })]), new RegExp(`pas met ${veld}\\.`));
+  }
+  const [b] = metReeks(t, { doel: 500 }, [boek(1, open)])().boeken;
+  assert.deepEqual([b.prijs, b.drempel], [12.5, 200]);
+});
+
+test('zonder eigen prijs en drempel gelden die van de reeks', (t) => {
+  const [b] = metReeks(t, { doel: 500 }, [boek(1)])().boeken;
+  assert.deepEqual([b.prijs, b.drempel], [10, 500]);
+});
+
+test('onjuiste prijs, drempel of einddatum geeft een fout', (t) => {
+  for (const fout of [{ prijs: '10' }, { prijs: 0 }, { drempel: 2.5 }, { einddatum: '31-03-2027' }, { einddatum: '2027-02-30' }]) {
+    assert.throws(metReeks(t, {}, [boek(1, fout)]), /moet een/, JSON.stringify(fout));
+  }
+});
+
+test('reserveren kan tot en met de einddatum, Nederlandse tijd', () => {
+  assert.equal(reserverenOpen(open, new Date('2027-03-31T21:59:00Z')), true);
+  assert.equal(reserverenOpen(open, new Date('2027-03-31T22:01:00Z')), false);
+  assert.equal(reserverenOpen({ ...open, status: 'binnenkort' }, new Date('2027-01-01T12:00:00Z')), false);
+});
+
 test('een thema bevat precies de boeken met dat thema', (t) => {
-  const reeks = metReeks(t, { themas: [{ slug: 'een', titel: 'Een' }] }, [boek(1, { thema: 'een' }), boek(2), boek(3, { thema: 'een', status: 'pre-order' })])();
+  const reeks = metReeks(t, { themas: [{ slug: 'een', titel: 'Een' }] }, [boek(1, { thema: 'een' }), boek(2), boek(3, { thema: 'een', ...open })])();
   assert.deepEqual(reeks.themas[0].boeken.map((b) => b.nummer), [3, 1]);
   assert.equal(reeks.themas[0].pad, '/verkennen/een/');
   assert.equal(reeks.inPreorder, 1);

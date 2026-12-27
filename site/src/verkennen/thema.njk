@@ -18,7 +18,7 @@ eleventyComputed:
 <div class="wrap uv-pagina">
   <div class="uv-grid">
 {%- for boek in t.boeken %}
-{{ uv.item(boek, reeks.doel) }}
+{{ uv.item(boek) }}
 {%- endfor %}
   </div>
 </div>

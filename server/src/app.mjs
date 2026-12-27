@@ -5,7 +5,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { brotliCompress, gzip as gzipCompress } from 'node:zlib';
 import { contactmail, inlogmail } from './mail.mjs';
-import { boekPad } from '../../site/reeks.mjs';
+import { boekPad, reserverenOpen } from '../../site/reeks.mjs';
 
 const LINK_GELDIG_MS = 15 * 60 * 1000;
 const SESSIE_GELDIG_MS = 30 * 24 * 60 * 60 * 1000;
@@ -212,7 +212,7 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
       const { nummer } = await leesJson(req);
       const b = boekVan.get(nummer);
       if (!b) throw new Fout(404, 'Dit boek bestaat niet.');
-      if (b.status !== 'pre-order') throw new Fout(409, 'Voor dit boek is pre-order niet open.');
+      if (!reserverenOpen(b)) throw new Fout(409, 'Dit boek is nu niet te reserveren.');
       const nieuw = db.preorderPlaatsen(g.id, nummer);
       return [nieuw ? 201 : 200, { nummer, geplaatst: true, teller: tellers()[nummer] }];
     },
@@ -221,7 +221,7 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
       const g = vereisGebruiker(req);
       const { nummer } = await leesJson(req);
       const b = boekVan.get(nummer);
-      if (!b || b.status !== 'pre-order') throw new Fout(409, 'Deze pre-order kan niet meer worden geannuleerd.');
+      if (!b || b.status !== 'pre-order') throw new Fout(409, 'Deze reservering kan hier niet meer worden geannuleerd. Mail ons, dan doen wij het.');
       db.preorderAnnuleren(g.id, nummer);
       return [200, { nummer, geplaatst: false, teller: tellers()[nummer] }];
     },
