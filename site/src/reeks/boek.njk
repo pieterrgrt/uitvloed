@@ -20,11 +20,11 @@ permalink: "{{ b.pad }}"
   <div class="uv-book-side">
     {{ uv.kaft(b, true) }}
     {%- if b.status == 'pre-order' %}
-    {{ uv.meter(b, reeks.doel, true) }}
+    {{ uv.meter(b, true) }}
     {%- elif b.status == 'verschenen' and b.bestellink %}
     <div class="uv-meter">
-      <div class="uv-price"><strong>€&nbsp;10</strong><span>paperback, incl. verzending</span></div>
-      <a class="uv-btn uv-btn-block" href="{{ b.bestellink }}">Bestellen voor €&nbsp;10</a>
+      <div class="uv-price"><strong>{{ b.prijs | euro }}</strong><span>paperback, incl. verzending</span></div>
+      <a class="uv-btn uv-btn-block" href="{{ b.bestellink }}">Bestellen voor {{ b.prijs | euro }}</a>
     </div>
     {%- elif b.status == 'binnenkort' %}
     <p class="uv-note">Nog niet te reserveren.</p>
@@ -37,8 +37,8 @@ permalink: "{{ b.pad }}"
     {%- if b.tekst %}
     <div class="uv-body">{% for p in b.tekst %}<p>{{ p }}</p>{% endfor %}</div>
     {%- endif %}
-    {% if b.status == 'pre-order' %}{{ uv.stappen(reeks.doel) }}{% endif %}
-    {{ uv.gegevens(b, reeks.doel) }}
+    {% if b.status == 'pre-order' %}{{ uv.stappen(b.drempel) }}{% endif %}
+    {{ uv.gegevens(b) }}
     {%- if b.opening %}
     <section class="uv-begin" aria-labelledby="begin-kop">
       <h2 class="uv-tussenkop" id="begin-kop">Begin van het boek</h2>
@@ -64,7 +64,7 @@ permalink: "{{ b.pad }}"
       <h2 class="uv-tussenkop" id="meer-kop">{{ b.meerKop }}</h2>
       <div class="uv-grid">
         {%- for ander in b.meer %}
-        {{ uv.item(ander, reeks.doel) }}
+        {{ uv.item(ander) }}
         {%- endfor %}
       </div>
     </section>

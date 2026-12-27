@@ -38,26 +38,26 @@ main:has(#boek-{{ b.nummer }}:checked) .uv-rij [data-nummer="{{ b.nummer }}"] { 
         <p class="uv-lead">{{ b.kort }}</p>
         <div class="uv-actions">
           {%- if b.status == 'pre-order' %}
-          <a class="uv-btn" href="{{ b.pad }}">Pre-order voor €&nbsp;10</a>
+          <a class="uv-btn" href="{{ b.pad }}">Reserveer gratis</a>
           {%- elif b.bestellink %}
-          <a class="uv-btn" href="{{ b.bestellink }}">Bestellen voor €&nbsp;10</a>
+          <a class="uv-btn" href="{{ b.bestellink }}">Bestellen voor {{ b.prijs | euro }}</a>
           {%- endif %}
           <a class="uv-btn uv-btn-secondary" href="{{ b.pad }}">Lees meer<span class="uv-verborgen"> over {{ b.titel }}</span></a>
         </div>
       </div>
       <a class="uv-gekozen-kaft" href="{{ b.pad }}" tabindex="-1" aria-hidden="true">{{ uv.kaft(b) }}</a>
       <div class="uv-gekozen-feiten">
-        {{ uv.gegevens(b, reeks.doel, true) }}
-        {%- if b.status == 'pre-order' %}{{ uv.meter(b, reeks.doel) }}{% endif %}
+        {{ uv.gegevens(b, true) }}
+        {%- if b.status == 'pre-order' %}{{ uv.meter(b) }}{% endif %}
       </div>
     </div>
   </section>
   {%- endfor %}
   <section class="uv-section" aria-labelledby="verzamelen">
-    <div class="uv-section-head"><h2 class="uv-kop" id="verzamelen">{{ "Nu aan het verzamelen" if reeks.inPreorder else "Binnenkort" }}</h2><a class="uv-textlink" href="/reeks/">De hele reeks</a></div>
+    <div class="uv-section-head"><h2 class="uv-kop" id="verzamelen">{{ "Nu te reserveren" if reeks.inPreorder else "Binnenkort" }}</h2><a class="uv-textlink" href="/reeks/">De hele reeks</a></div>
     <div class="uv-grid uv-rij">
 {%- for boek in reeks.boeken | batch(5) | first %}
-{{ uv.item(boek, reeks.doel) }}
+{{ uv.item(boek) }}
 {%- endfor %}
     </div>
   </section>

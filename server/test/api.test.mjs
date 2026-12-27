@@ -11,6 +11,7 @@ import { maakApp, maakRemmer } from '../src/app.mjs';
 const boeken = [
   { nummer: 7, titel: 'De stille kade', auteur: 'Marieke Vondel', status: 'pre-order', preorders: 412 },
   { nummer: 6, titel: 'Nachtwacht in juli', auteur: 'Joost Berghuis', status: 'verschenen' },
+  { nummer: 5, titel: 'Voorbij', auteur: 'A', status: 'pre-order', einddatum: '2020-01-31' },
 ];
 const mails = [];
 const groteCss = 'body{color:#222}\n'.repeat(200);
@@ -84,7 +85,7 @@ test('levert sitemap.xml en robots.txt met het juiste inhoudstype', async () => 
 });
 
 test('tellers tonen alleen pre-orderboeken, met de startwaarde', async () => {
-  assert.deepEqual(await (await fetch(basis + '/api/tellers')).json(), { 7: 412 });
+  assert.deepEqual(await (await fetch(basis + '/api/tellers')).json(), { 5: 0, 7: 412 });
 });
 
 test('inloggen met een link, pre-order plaatsen en annuleren', async () => {
@@ -132,6 +133,7 @@ test('weigert pre-orders zonder inloggen, voor gesloten boeken en van andere sit
   assert.equal((await post('/api/preorders', { nummer: 7 })).status, 401);
   const { cookie } = await inloggen('tweede@voorbeeld.nl');
   assert.equal((await post('/api/preorders', { nummer: 6 }, { cookie })).status, 409);
+  assert.equal((await post('/api/preorders', { nummer: 5 }, { cookie })).status, 409);
   assert.equal((await post('/api/preorders', { nummer: 99 }, { cookie })).status, 404);
   assert.equal((await post('/api/preorders', { nummer: 7 }, { cookie, origin: 'https://kwaadaardig.example' })).status, 403);
 });

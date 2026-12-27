@@ -1,6 +1,6 @@
 # Uitvloed
 
-uitvloed geeft Nederlandse klassiekers opnieuw uit als pocket, maar drukt een boek pas als genoeg lezers het hebben gereserveerd: elk boek krijgt een nummer in één doorlopende reeks, kost € 10 in pre-order en gaat naar de pers zodra er 500 bestellingen zijn. In deze werkplaats staan de teksten in `boeken/`, de Typst-sjablonen voor de A6-pocket in `sjablonen/`, de scripts die er drukklare PDF's van maken in `gereedschap/` en de website voor uitvloed.nl in `site/` — alles onder versiebeheer, zodat elke wijziging bewaard blijft.
+uitvloed geeft Nederlandse klassiekers opnieuw uit als pocket, maar drukt een boek pas als genoeg lezers het hebben besteld: elk boek krijgt een nummer in één doorlopende reeks, is gratis te reserveren en gaat naar de pers zodra er na de reserveringen genoeg bestellingen zijn. In deze werkplaats staan de teksten in `boeken/`, de Typst-sjablonen voor de A6-pocket in `sjablonen/`, de scripts die er drukklare PDF's van maken in `gereedschap/` en de website voor uitvloed.nl in `site/` — alles onder versiebeheer, zodat elke wijziging bewaard blijft.
 
 ## De website
 
@@ -39,6 +39,7 @@ Wat waar staat:
 | `kort` | één zin over het boek, voor de homepage, de boekpagina en zoekmachines (verplicht) |
 | `tekst` | langere tekst in alinea's (lijst); ook de achterflap van het gedrukte boek |
 | `status` | `pre-order`, `binnenkort`, `verschenen` of `uitverkocht` |
+| `prijs`, `drempel`, `einddatum` | prijs in euro's (standaard 10), aantal reserveringen waarbij bestellen opengaat (standaard `doel` uit `reeks.json`) en de laatste dag om te reserveren (`2027-03-31`). Alle drie verplicht bij status `pre-order` |
 | `prijsbekend` | `false` als de prijs nog niet vaststaat; de site toont dan „nog niet bekend” in plaats van € 10. Alleen bij `binnenkort` |
 | `preorders` | bestellingen van vóór de server; de server telt de echte reserveringen erbij op |
 | `bestellink` | waar een verschenen boek te bestellen is; zonder link toont de pagina alleen de status. Pre-orders lopen via de eigen knop op de boekpagina |

@@ -8,7 +8,7 @@ export default function (config) {
   config.addWatchTarget('reeks.json');
   config.addWatchTarget('reeks.mjs');
 
-  config.addGlobalData('slogan', 'Nederlandse klassiekers als pocket van €\u00a010, gedrukt zodra 500 lezers een exemplaar hebben gereserveerd.');
+  config.addGlobalData('slogan', 'Nederlandse klassiekers als pocket van €\u00a010. Reserveren is gratis; bij 500 reserveringen kun je bestellen.');
   config.addGlobalData('bouwjaar', new Date().getFullYear());
   config.addGlobalData('bouwdatum', new Date().toISOString());
   config.addGlobalData('site', { url: 'https://uitvloed.nl' });
@@ -27,6 +27,10 @@ export default function (config) {
   // № 07
   config.addFilter('nr', (n) => '№ ' + String(n).padStart(2, '0'));
   config.addFilter('pct', (aantal, doel) => Math.min(100, Math.round((aantal / doel) * 100)));
+  // € 10 of € 12,50, met een harde spatie.
+  config.addFilter('euro', (n) => '€\u00a0' + (Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')));
+  // 31 maart 2027
+  config.addFilter('datum', (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
   config.addFilter('nummer', (lijst, n) => lijst.find((b) => b.nummer === n));
 
   // De eerste bladzijde van een boek, als alinea's gescheiden door een witregel.

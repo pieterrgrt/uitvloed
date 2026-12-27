@@ -14,15 +14,15 @@
 {%- endmacro %}
 
 {% macro statuswoord(b) -%}
-{%- if b.status == 'pre-order' %}In pre-order
+{%- if b.status == 'pre-order' %}Te reserveren
 {%- elif b.status == 'verschenen' %}Verschenen
 {%- elif b.status == 'binnenkort' %}Binnenkort
 {%- else %}Uitverkocht{% endif -%}
 {%- endmacro %}
 
-{% macro status(b, doel) -%}
-{%- if b.status == 'pre-order' %}Pre-order, {{ (b.preorders or 0) | pct(doel) }}%
-{%- elif b.status == 'verschenen' %}Verschenen, €&nbsp;10
+{% macro status(b) -%}
+{%- if b.status == 'pre-order' %}Te reserveren, {{ (b.preorders or 0) | pct(b.drempel) }}%
+{%- elif b.status == 'verschenen' %}Verschenen, {{ b.prijs | euro }}
 {%- else %}{{ statuswoord(b) }}{% endif -%}
 {%- endmacro %}
 
@@ -36,19 +36,19 @@
 </div>
 {%- endmacro %}
 
-{% macro item(b, doel) -%}
+{% macro item(b) -%}
 <a class="uv-item" href="{{ b.pad }}" data-status="{{ b.status }}" data-nummer="{{ b.nummer }}" data-zoek="{{ (b.titel ~ ' ' ~ b.auteur) | zoektekst }}">
   <div class="uv-cover uv-cover-sm" style="--reeks: var(--{{ b.kleur }})">
     <div class="uv-cover-strip"><span>uitvloed</span><span class="uv-no">{{ b.nummer | nr }}</span></div>
     <div class="uv-cover-body"><div class="uv-cover-title">{{ b.titel }}</div><div class="uv-cover-author">{{ b.auteur }}</div></div>
   </div>
-  <div class="uv-item-status">{{ status(b, doel) }}</div>
+  <div class="uv-item-status">{{ status(b) }}</div>
   <div class="uv-item-meta">{{ b.auteur }}, {{ b.jaar }}</div>
 </a>
 {%- endmacro %}
 
 {#- Gegevens van een boek. Kort: op de hoofdpagina, met de levering erbij. -#}
-{% macro gegevens(b, doel, kort = false) -%}
+{% macro gegevens(b, kort = false) -%}
 <dl class="uv-gegevens">
   <div><dt>{{ b.nummer | nr }}</dt><dd>{{ statuswoord(b) }}</dd></div>
   <div><dt>Auteur</dt><dd>{{ b.auteur }}</dd></div>
@@ -56,10 +56,10 @@
   {%- if b.tekstnaar and not kort %}
   <div><dt>Tekst naar</dt><dd>{{ b.tekstnaar }}</dd></div>
   {%- endif %}
-  <div><dt>Prijs</dt><dd>{% if b.prijsbekend === false %}nog niet bekend{% else %}€&nbsp;10{% endif %}</dd></div>
+  <div><dt>Prijs</dt><dd>{% if b.prijsbekend === false %}nog niet bekend{% else %}{{ b.prijs | euro }}{% endif %}</dd></div>
   {%- if kort %}
   {%- if (b.status == 'binnenkort' or b.status == 'pre-order') and b.prijsbekend !== false %}
-  <div><dt>Levering</dt><dd>na {{ doel }} reserveringen</dd></div>
+  <div><dt>Bestellen</dt><dd>vanaf {{ b.drempel }} reserveringen</dd></div>
   {%- endif %}
   {%- else %}
   {%- for k, v in b.gegevens %}
@@ -69,20 +69,22 @@
 </dl>
 {%- endmacro %}
 
-{% macro meter(b, doel, volledig = false) -%}
+{% macro meter(b, volledig = false) -%}
+{%- set doel = b.drempel %}
 {%- set aantal = b.preorders or 0 %}
 {%- set nog = doel - aantal %}
 <div class="uv-meter" data-teller="{{ b.nummer }}" data-doel="{{ doel }}">
   <div class="uv-meter-head">
-    <div class="uv-meter-count"><span data-aantal>{{ aantal }}</span> pre-orders</div>
+    <div class="uv-meter-count"><span data-aantal>{{ aantal }}</span> gereserveerd</div>
     <span class="uv-meter-goal">doel {{ doel }}</span>
   </div>
-  <div class="uv-meter-track" role="progressbar" aria-label="Pre-orders voor {{ b.titel }}" aria-valuemin="0" aria-valuemax="{{ doel }}" aria-valuenow="{{ aantal }}" data-balk><div class="uv-meter-fill" style="width: {{ aantal | pct(doel) }}%" data-vulling></div></div>
-  <div class="uv-note" data-notitie>{% if nog > 0 %}Nog {{ nog }} reserveringen tot het boek wordt gedrukt.{% else %}Genoeg reserveringen: het boek wordt gedrukt.{% endif %}</div>
+  <div class="uv-meter-track" role="progressbar" aria-label="Reserveringen voor {{ b.titel }}" aria-valuemin="0" aria-valuemax="{{ doel }}" aria-valuenow="{{ aantal }}" data-balk><div class="uv-meter-fill" style="width: {{ aantal | pct(doel) }}%" data-vulling></div></div>
+  <div class="uv-note" data-notitie>{% if nog > 0 %}Nog {{ nog }} reserveringen tot je kunt bestellen.{% else %}Genoeg reserveringen: je krijgt een mail om te bestellen.{% endif %}</div>
   {%- if volledig %}
-  <div class="uv-price"><strong>€&nbsp;10</strong><span>paperback, incl. verzending</span></div>
-  <button type="button" class="uv-btn uv-btn-block" data-preorder="{{ b.nummer }}">Pre-order voor €&nbsp;10</button>
-  <button type="button" class="uv-btn uv-btn-secondary uv-btn-block" data-annuleer="{{ b.nummer }}" hidden>Annuleer pre-order</button>
+  <div class="uv-price"><strong>{{ b.prijs | euro }}</strong><span>paperback, incl. verzending</span></div>
+  <button type="button" class="uv-btn uv-btn-block" data-preorder="{{ b.nummer }}">Reserveer gratis</button>
+  <p class="uv-note">Reserveren kost niets en verplicht je tot niets. Dat kan tot en met {{ b.einddatum | datum }}. Bij {{ doel }} reserveringen krijg je een mail om te bestellen. Lukt dat niet, dan hoor je dat ook.</p>
+  <button type="button" class="uv-btn uv-btn-secondary uv-btn-block" data-annuleer="{{ b.nummer }}" hidden>Annuleer reservering</button>
   <p class="uv-melding" data-melding="{{ b.nummer }}" role="status"></p>
   {%- endif %}
 </div>
@@ -90,17 +92,17 @@
 
 {% macro stappen(doel) -%}
 <section class="uv-steps" id="pre-order" aria-labelledby="stappen-kop">
-  <h2 class="uv-tussenkop" id="stappen-kop">Zo werkt pre-order bij uitvloed</h2>
+  <h2 class="uv-tussenkop" id="stappen-kop">Zo werkt reserveren bij uitvloed</h2>
   <ol class="uv-steps-grid">
-    <li>Reserveer een exemplaar voor €&nbsp;10.</li>
-    <li>Bij {{ doel }} reserveringen gaat het boek naar de drukker.</li>
-    <li>Daarna sturen we het je toe.</li>
+    <li>Reserveer een exemplaar. Dat kost niets en verplicht je tot niets.</li>
+    <li>Bij {{ doel }} reserveringen krijg je een mail om te bestellen. Dan pas betaal je.</li>
+    <li>Zijn er genoeg bestellingen, dan drukken we het boek en sturen we het je toe. Anders krijg je je geld terug.</li>
   </ol>
 </section>
 {%- endmacro %}
 
 {% macro geenPreorder(reeks) -%}
-{%- if reeks.inPreorder == 0 %}<p class="uv-note">Op dit moment staat geen boek in pre-order.</p>{% endif -%}
+{%- if reeks.inPreorder == 0 %}<p class="uv-note">Op dit moment is er geen boek te reserveren.</p>{% endif -%}
 {%- endmacro %}
 
 {% macro themas(lijst) -%}

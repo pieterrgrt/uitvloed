@@ -6,7 +6,7 @@ actief: De reeks
 permalink: /reeks/
 ---
 {% import "bouwstenen.njk" as uv %}
-{{ uv.kopveld("De reeks", "Een boek gaat naar de drukker zodra er genoeg reserveringen zijn. Het kost € 10; van sommige titels is de prijs nog niet bekend.", "R") }}
+{{ uv.kopveld("De reeks", "Reserveren is gratis. Bij genoeg reserveringen kun je bestellen, en bij genoeg bestellingen gaat een boek naar de drukker. Het kost € 10; van sommige titels is de prijs nog niet bekend.", "R") }}
 <div class="wrap uv-pagina">
   {{ uv.geenPreorder(reeks) }}
   <div class="uv-zoek" data-zoekveld hidden>
@@ -15,7 +15,7 @@ permalink: /reeks/
     <p class="uv-melding uv-zoekmelding" aria-live="polite" data-zoekmelding hidden></p>
   </div>
   {%- set filters = [] %}
-  {%- for f in [["pre-order", "In pre-order"], ["verschenen", "Verschenen"], ["binnenkort", "Binnenkort"], ["uitverkocht", "Uitverkocht"]] %}
+  {%- for f in [["pre-order", "Te reserveren"], ["verschenen", "Verschenen"], ["binnenkort", "Binnenkort"], ["uitverkocht", "Uitverkocht"]] %}
   {%- set aantal = reeks.boeken | metStatus(f[0]) | length %}
   {%- if aantal %}{% set filters = (filters.push([f[0], f[1], aantal]), filters) %}{% endif %}
   {%- endfor %}
@@ -29,7 +29,7 @@ permalink: /reeks/
   {%- endif %}
   <div class="uv-grid" id="catalogus">
 {%- for boek in reeks.boeken %}
-{{ uv.item(boek, reeks.doel) }}
+{{ uv.item(boek) }}
 {%- endfor %}
   </div>
 </div>

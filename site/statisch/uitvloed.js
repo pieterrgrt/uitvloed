@@ -46,14 +46,14 @@
       $('[data-aantal]', m).textContent = aantal;
       $('[data-vulling]', m).style.width = Math.min(100, Math.round((aantal / doel) * 100)) + '%';
       $('[data-balk]', m).setAttribute('aria-valuenow', aantal);
-      $('[data-notitie]', m).textContent = nog ? 'Nog ' + nog + ' reserveringen tot het boek wordt gedrukt.' : 'Genoeg reserveringen: het boek wordt gedrukt.';
+      $('[data-notitie]', m).textContent = nog ? 'Nog ' + nog + ' reserveringen tot je kunt bestellen.' : 'Genoeg reserveringen: je krijgt een mail om te bestellen.';
     });
   }
   if ($('[data-teller]')) {
     api('/api/tellers').then(function (t) { Object.keys(t).forEach(function (n) { zetTeller(n, t[n]); }); }).catch(function () {});
   }
 
-  // Pre-orderknoppen op de boekpagina.
+  // Reserveerknoppen op de boekpagina.
   function toonGeplaatst(nummer, geplaatst) {
     var knop = $('[data-preorder="' + nummer + '"]');
     var annuleer = $('[data-annuleer="' + nummer + '"]');
@@ -69,7 +69,7 @@
     });
     knop.addEventListener('click', function () {
       ik.then(function (g) {
-        if (g === false) return melding(nummer, 'Bestellen lukt op dit moment niet. Probeer het later opnieuw.', true);
+        if (g === false) return melding(nummer, 'Reserveren lukt op dit moment niet. Probeer het later opnieuw.', true);
         if (!g) { location.href = accountPad + '?terug=' + encodeURIComponent(location.pathname); return; }
         knop.disabled = true;
         api('/api/preorders', 'POST', { nummer: nummer })
@@ -84,7 +84,7 @@
     knop.addEventListener('click', function () {
       knop.disabled = true;
       api('/api/preorders', 'DELETE', { nummer: nummer })
-        .then(function (d) { zetTeller(nummer, d.teller); toonGeplaatst(nummer, false); melding(nummer, 'Je pre-order is geannuleerd.'); })
+        .then(function (d) { zetTeller(nummer, d.teller); toonGeplaatst(nummer, false); melding(nummer, 'Je reservering is geannuleerd.'); })
         .catch(function (e) { melding(nummer, e.message, true); })
         .then(function () { knop.disabled = false; });
     });
