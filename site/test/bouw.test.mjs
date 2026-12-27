@@ -377,6 +377,14 @@ test('elk item op /reeks/ heeft data-zoek en het zoekveld heeft een label', { sk
   assert.ok(id && pagina.labels.some((l) => l.voor === id), 'zoekveld heeft geen <label for>');
 });
 
+test('de afdrukstijl verbergt knoppen binnen @media print', () => {
+  const css = readFileSync(join(SITE_MAP, 'statisch', 'uitvloed.css'), 'utf8');
+  const begin = css.indexOf('@media print');
+  assert.ok(begin >= 0, 'uitvloed.css heeft geen @media print-blok');
+  const blok = css.slice(begin);
+  assert.match(blok, /\.uv-btn\b[^{}]*\{[^}]*display:\s*none/, '@media print verbergt .uv-btn niet');
+});
+
 test('de letters van de deelbeelden staan in site/', () => {
   // Buiten site/ zijn ze er bij de bouw op de server niet, en dan blijft de tekst in het beeld weg.
   for (const f of FONTS) assert.ok(f.startsWith(SITE_MAP) && existsSync(f), `${f} ontbreekt`);
