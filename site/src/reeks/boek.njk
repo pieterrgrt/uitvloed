@@ -39,6 +39,16 @@ permalink: "{{ b.pad }}"
     {%- endif %}
     {% if b.status == 'pre-order' %}{{ uv.stappen(reeks.doel) }}{% endif %}
     {{ uv.gegevens(b, reeks.doel) }}
+    {%- if b.opening %}
+    <section class="uv-begin" aria-labelledby="begin-kop">
+      <h2 class="uv-tussenkop" id="begin-kop">Begin van het boek</h2>
+      {%- set alineas = b.nummer | openingalineas %}
+      <div class="uv-begin-tekst">{% for p in alineas %}<p>{{ p | escape }}</p>{% endfor %}</div>
+      {%- if b.tekstnaar %}
+      <p class="uv-begin-bron">Volgt de tekst van: {{ b.tekstnaar | escape }}</p>
+      {%- endif %}
+    </section>
+    {%- endif %}
     {%- if b.vorige or b.volgende %}
     <nav class="uv-verder" aria-label="Andere boeken">
       {%- if b.vorige %}
