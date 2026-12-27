@@ -336,6 +336,23 @@ test('een boek zonder prijs toont geen bedrag en geen reserveerknop', { skip: ov
   }
 });
 
+test('algemene teksten en meta-omschrijvingen noemen geen vast bedrag of vaste drempel', { skip: overslaan }, () => {
+  for (const url of ['/over/', '/reeks/']) {
+    const pagina = paginas.find((p) => p.url === url);
+    assert.ok(pagina, `${url} ontbreekt in _site/`);
+    const tekst = decodeer(pagina.html
+      .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
+      .replace(/<[^>]*>/g, ' '));
+    assert.ok(!tekst.includes('€'), `${url} noemt een bedrag`);
+    assert.ok(!tekst.includes('500'), `${url} noemt de vaste drempel 500`);
+  }
+  for (const pagina of paginas) {
+    const omschrijving = pagina.beschrijving?.waarde ?? '';
+    assert.ok(!omschrijving.includes('€'), `${pagina.url}: meta-omschrijving noemt een bedrag`);
+    assert.ok(!omschrijving.includes('500'), `${pagina.url}: meta-omschrijving noemt 500`);
+  }
+});
+
 test('een bedrag breekt niet af na €', { skip: overslaan }, () => {
   const fout = paginas.filter((p) => /€ \d/.test(p.html)).map((p) => p.rel);
   assert.deepEqual(fout, []);
