@@ -203,6 +203,14 @@ a:hover { text-decoration-thickness: 2px; }
 .uv-book-side > .uv-note { margin-top: 20px; }
 .uv-book-main { padding-top: 44px; }
 .uv-book-main .uv-body, .uv-book-main .uv-steps { margin: 28px 0 36px; }
+/* Boekpagina: de eerste bladzijde van het boek */
+.uv-begin { margin-top: 36px; max-width: 560px; }
+.uv-begin .uv-tussenkop { margin-bottom: 16px; }
+.uv-begin-tekst { max-width: 34em; font-family: var(--font-serif); font-size: 17px; line-height: 1.5; }
+.uv-begin-tekst p { margin: 0 0 1em; }
+.uv-begin-tekst p:last-child { margin-bottom: 0; }
+@media (min-width: 900px) { .uv-begin-tekst { font-size: 19px; } }
+.uv-begin-bron { font-size: 15px; line-height: 1.4; color: var(--muted); margin: 12px 0 0; }
 .uv-verder { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin: 36px 0 0; padding-top: 8px; border-top: 2px solid var(--wijn); max-width: 560px; }
 .uv-verder a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; overflow-wrap: anywhere; }
 .uv-verder a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
