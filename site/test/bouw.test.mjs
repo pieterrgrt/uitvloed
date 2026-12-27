@@ -377,6 +377,14 @@ test('elk item op /reeks/ heeft data-zoek en het zoekveld heeft een label', { sk
   assert.ok(id && pagina.labels.some((l) => l.voor === id), 'zoekveld heeft geen <label for>');
 });
 
+test('/reeks/ laadt zoekadres.js vóór uitvloed.js', { skip: overslaan }, () => {
+  const html = readFileSync(join(UITVOER_MAP, 'reeks', 'index.html'), 'utf8');
+  const zoek = html.indexOf('<script src="/zoekadres.js" defer></script>');
+  const uit = html.indexOf('<script src="/uitvloed.js" defer></script>');
+  assert.ok(zoek !== -1, 'zoekadres.js wordt niet geladen');
+  assert.ok(uit !== -1 && zoek < uit, 'zoekadres.js moet vóór uitvloed.js komen');
+});
+
 test('de letters van de deelbeelden staan in site/', () => {
   // Buiten site/ zijn ze er bij de bouw op de server niet, en dan blijft de tekst in het beeld weg.
   for (const f of FONTS) assert.ok(f.startsWith(SITE_MAP) && existsSync(f), `${f} ontbreekt`);
