@@ -138,6 +138,16 @@ test('weigert pre-orders zonder inloggen, voor gesloten boeken en van andere sit
   assert.equal((await post('/api/preorders', { nummer: 7 }, { cookie, origin: 'https://kwaadaardig.example' })).status, 403);
 });
 
+test('een reservering annuleren kan ook na de einddatum', async () => {
+  const { cookie } = await inloggen('annuleer@voorbeeld.nl');
+  const g = db.gebruikerVoor('annuleer@voorbeeld.nl');
+  db.preorderPlaatsen(g.id, 5);
+  assert.equal((await post('/api/preorders', { nummer: 5 }, { cookie })).status, 409);
+  const weg = await post('/api/preorders', { nummer: 5 }, { cookie, method: 'DELETE' });
+  assert.equal(weg.status, 200);
+  assert.deepEqual(await weg.json(), { nummer: 5, geplaatst: false, teller: 0 });
+});
+
 test('controleert e-mailadres, terugadres en aantal pogingen', async () => {
   assert.equal((await post('/api/inloggen', { email: 'geen-adres' })).status, 400);
   await post('/api/inloggen', { email: 'derde@voorbeeld.nl', terug: 'https://kwaadaardig.example/' });
