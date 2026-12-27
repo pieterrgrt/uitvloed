@@ -73,7 +73,7 @@
 {%- set doel = b.drempel %}
 {%- set aantal = b.preorders or 0 %}
 {%- set nog = doel - aantal %}
-<div class="uv-meter" data-teller="{{ b.nummer }}" data-doel="{{ doel }}">
+<div class="uv-meter" data-teller="{{ b.nummer }}" data-doel="{{ doel }}" data-einddatum="{{ b.einddatum }}">
   <div class="uv-meter-head">
     <div class="uv-meter-count"><span data-aantal>{{ aantal }}</span> gereserveerd</div>
     <span class="uv-meter-goal">doel {{ doel }}</span>
@@ -83,7 +83,8 @@
   {%- if volledig %}
   <div class="uv-price"><strong>{{ b.prijs | euro }}</strong><span>paperback, incl. verzending</span></div>
   <button type="button" class="uv-btn uv-btn-block" data-preorder="{{ b.nummer }}">Reserveer gratis</button>
-  <p class="uv-note">Reserveren kost niets en verplicht je tot niets. Dat kan tot en met {{ b.einddatum | datum }}. Bij {{ doel }} reserveringen krijg je een mail om te bestellen. Lukt dat niet, dan hoor je dat ook.</p>
+  <p class="uv-note" data-reserveren-uitleg>Reserveren kost niets en verplicht je tot niets. Dat kan tot en met {{ b.einddatum | datum }}. Bij {{ doel }} reserveringen krijg je een mail om te bestellen. Lukt dat niet, dan hoor je dat ook.</p>
+  <p class="uv-note" data-gesloten hidden>Reserveren is gesloten.</p>
   <button type="button" class="uv-btn uv-btn-secondary uv-btn-block" data-annuleer="{{ b.nummer }}" hidden>Annuleer reservering</button>
   <p class="uv-melding" data-melding="{{ b.nummer }}" role="status"></p>
   {%- endif %}
@@ -95,7 +96,7 @@
   <h2 class="uv-tussenkop" id="stappen-kop">Zo werkt reserveren bij uitvloed</h2>
   <ol class="uv-steps-grid">
     <li>Reserveer een exemplaar. Dat kost niets en verplicht je tot niets.</li>
-    <li>Bij {{ doel }} reserveringen krijg je een mail om te bestellen. Dan pas betaal je.</li>
+    <li>{% if doel %}Bij {{ doel }} reserveringen{% else %}Bij genoeg reserveringen{% endif %} krijg je een mail om te bestellen. Dan pas betaal je.</li>
     <li>Zijn er genoeg bestellingen, dan drukken we het boek en sturen we het je toe. Anders krijg je je geld terug.</li>
   </ol>
 </section>

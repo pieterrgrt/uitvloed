@@ -8,7 +8,7 @@ export default function (config) {
   config.addWatchTarget('reeks.json');
   config.addWatchTarget('reeks.mjs');
 
-  config.addGlobalData('slogan', 'Nederlandse klassiekers als pocket van €\u00a010. Reserveren is gratis; bij 500 reserveringen kun je bestellen.');
+  config.addGlobalData('slogan', 'Nederlandse klassiekers als pocket. Reserveren is gratis; bij genoeg reserveringen kun je bestellen. De prijs staat bij het boek.');
   config.addGlobalData('bouwjaar', new Date().getFullYear());
   config.addGlobalData('bouwdatum', new Date().toISOString());
   config.addGlobalData('site', { url: 'https://uitvloed.nl' });

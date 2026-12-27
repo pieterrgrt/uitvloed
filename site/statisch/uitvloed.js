@@ -4,6 +4,14 @@
   var $ = function (sel, el) { return (el || document).querySelector(sel); };
   var $$ = function (sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); };
 
+  // Reserveren kan tot en met de einddatum, Nederlandse tijd (zoals de server).
+  function datumInNederland() {
+    return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
+  }
+  function isGesloten(einddatum) {
+    return !!einddatum && datumInNederland() > einddatum;
+  }
+
   function api(pad, methode, body) {
     return fetch(pad, {
       method: methode || 'GET',
@@ -46,19 +54,46 @@
       $('[data-aantal]', m).textContent = aantal;
       $('[data-vulling]', m).style.width = Math.min(100, Math.round((aantal / doel) * 100)) + '%';
       $('[data-balk]', m).setAttribute('aria-valuenow', aantal);
-      $('[data-notitie]', m).textContent = nog ? 'Nog ' + nog + ' reserveringen tot je kunt bestellen.' : 'Genoeg reserveringen: je krijgt een mail om te bestellen.';
+      var notitie = $('[data-notitie]', m);
+      if (notitie) {
+        notitie.textContent = isGesloten(m.dataset.einddatum)
+          ? 'Reserveren is gesloten.'
+          : (nog ? 'Nog ' + nog + ' reserveringen tot je kunt bestellen.' : 'Genoeg reserveringen: je krijgt een mail om te bestellen.');
+      }
     });
   }
   if ($('[data-teller]')) {
     api('/api/tellers').then(function (t) { Object.keys(t).forEach(function (n) { zetTeller(n, t[n]); }); }).catch(function () {});
   }
 
+  // Na de einddatum: de reserveerknop weg en een melding tonen. Annuleren blijft staan.
+  var einddatums = {};
+  $$('[data-teller]').forEach(function (m) {
+    if (m.dataset.teller) einddatums[m.dataset.teller] = m.dataset.einddatum;
+    if (!isGesloten(m.dataset.einddatum)) return;
+    var knop = $('[data-preorder]', m);
+    if (knop) knop.hidden = true;
+    var uitleg = $('[data-reserveren-uitleg]', m);
+    if (uitleg) uitleg.hidden = true;
+    var gesloten = $('[data-gesloten]', m);
+    if (gesloten) gesloten.hidden = false;
+    var notitie = $('[data-notitie]', m);
+    if (notitie) notitie.textContent = 'Reserveren is gesloten.';
+  });
+  // En de knop „Reserveer gratis” op de hoofdpagina; „Lees meer” blijft staan.
+  $$('[data-reserveer]').forEach(function (knop) {
+    if (!isGesloten(knop.dataset.einddatum)) return;
+    knop.hidden = true;
+    var gesloten = $('[data-gesloten="' + knop.dataset.reserveer + '"]');
+    if (gesloten) gesloten.hidden = false;
+  });
+
   // Reserveerknoppen op de boekpagina.
   function toonGeplaatst(nummer, geplaatst) {
     var knop = $('[data-preorder="' + nummer + '"]');
     var annuleer = $('[data-annuleer="' + nummer + '"]');
     if (!knop || !annuleer) return;
-    knop.hidden = geplaatst;
+    knop.hidden = geplaatst || isGesloten(einddatums[nummer]);
     annuleer.hidden = !geplaatst;
     melding(nummer, geplaatst ? 'Je exemplaar is gereserveerd. Je vindt het terug onder Mijn account.' : '');
   }

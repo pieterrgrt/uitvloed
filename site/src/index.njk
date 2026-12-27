@@ -38,7 +38,8 @@ main:has(#boek-{{ b.nummer }}:checked) .uv-rij [data-nummer="{{ b.nummer }}"] { 
         <p class="uv-lead">{{ b.kort }}</p>
         <div class="uv-actions">
           {%- if b.status == 'pre-order' %}
-          <a class="uv-btn" href="{{ b.pad }}">Reserveer gratis</a>
+          <a class="uv-btn" href="{{ b.pad }}" data-reserveer="{{ b.nummer }}" data-einddatum="{{ b.einddatum }}">Reserveer gratis</a>
+          <p class="uv-note" data-gesloten="{{ b.nummer }}" hidden>Reserveren is gesloten.</p>
           {%- elif b.bestellink %}
           <a class="uv-btn" href="{{ b.bestellink }}">Bestellen voor {{ b.prijs | euro }}</a>
           {%- endif %}
