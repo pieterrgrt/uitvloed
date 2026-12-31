@@ -55,6 +55,13 @@ test('onjuiste prijs, drempel of einddatum geeft een fout', (t) => {
   }
 });
 
+test('onjuist paginas geeft een fout', (t) => {
+  for (const fout of [{ paginas: 7 }, { paginas: 'veel' }, { paginas: 0 }, { paginas: 12.5 }]) {
+    assert.throws(metReeks(t, {}, [boek(1, fout)]), /moet een/, JSON.stringify(fout));
+  }
+  assert.equal(metReeks(t, {}, [boek(1, { paginas: 8 })])().boeken.length, 1);
+});
+
 test('reserveren kan tot en met de einddatum, Nederlandse tijd', () => {
   assert.equal(reserverenOpen(open, new Date('2027-03-31T21:59:00Z')), true);
   assert.equal(reserverenOpen(open, new Date('2027-03-31T22:01:00Z')), false);

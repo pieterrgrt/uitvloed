@@ -46,6 +46,11 @@ export function laadReeks(map = HIER) {
       if (b[v] !== undefined && !(typeof b[v] === 'number' && b[v] > 0)) throw new Error(`boeken/${f}: ${v} moet een getal boven 0 zijn.`);
     }
     if (b.drempel !== undefined && !Number.isInteger(b.drempel)) throw new Error(`boeken/${f}: drempel moet een heel getal zijn.`);
+    if (b.paginas !== undefined) {
+      if (!(typeof b.paginas === 'number' && b.paginas > 0)) throw new Error(`boeken/${f}: paginas moet een getal boven 0 zijn.`);
+      if (!Number.isInteger(b.paginas)) throw new Error(`boeken/${f}: paginas moet een heel getal zijn.`);
+      if (b.paginas % 4) throw new Error(`boeken/${f}: paginas moet een veelvoud van vier zijn.`);
+    }
     if (b.einddatum !== undefined && !isDatum(b.einddatum)) throw new Error(`boeken/${f}: einddatum moet een datum als 2027-03-31 zijn.`);
     if (b.status === 'pre-order') {
       const open = VOOR_PREORDER.filter((v) => b[v] === undefined);
