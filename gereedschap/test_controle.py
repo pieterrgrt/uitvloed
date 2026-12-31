@@ -368,3 +368,27 @@ class Consistentie(unittest.TestCase):
     def test_proefmap_wordt_overgeslagen(self):
         root = self.maak({"_proef": self.BOEK}, {})
         self.assertEqual(consistentie(root / "boeken" / "_proef"), [])
+
+    def _met_gegevens(self, root, paginas):
+        uit = root / "boeken" / "a" / "uit"
+        uit.mkdir(parents=True, exist_ok=True)
+        (uit / "gegevens.json").write_text(json.dumps({"paginas": paginas}), "utf-8")
+
+    def test_paginas_gelijk(self):
+        root = self.maak({"a": self.BOEK}, {"1-a.json": {**self.BOEK, "paginas": 8}})
+        self._met_gegevens(root, 8)
+        self.assertEqual(tekens(consistentie(root / "boeken" / "a")), ["✓", "✓"])
+
+    def test_paginas_anders_is_fout(self):
+        root = self.maak({"a": self.BOEK}, {"1-a.json": {**self.BOEK, "paginas": 12}})
+        self._met_gegevens(root, 8)
+        meldingen = consistentie(root / "boeken" / "a")
+        self.assertEqual(tekens(meldingen), ["✓", "✗"])
+        self.assertIn("paginas: site 12, uit/gegevens.json 8", meldingen[1][1])
+
+    def test_paginas_ontbreekt_bij_gezet_boek_is_waarschuwing(self):
+        root = self.maak({"a": self.BOEK}, {"1-a.json": self.BOEK})
+        self._met_gegevens(root, 8)
+        meldingen = consistentie(root / "boeken" / "a")
+        self.assertEqual(tekens(meldingen), ["✓", "!"])
+        self.assertIn("paginas ontbreekt", meldingen[1][1])

@@ -12,6 +12,9 @@ Draai eerst gereedschap/bouw.py. Het script kijkt naar:
 - omslag:      één pagina, zo groot als achterkant + rug + voorkant met 3 mm afloop,
                en de rug past bij het paginatal van het binnenwerk;
 - lettertypes: alle lettertypes in beide PDF's ingebed;
+- sitegegevens: boek.json tegen site/boeken/*.json (titel, auteur, kleur) en, als het
+               sitebestand `paginas` heeft, dat aantal tegen uit/gegevens.json; een
+               ontbrekend `paginas` bij een gezet boek is een waarschuwing;
 - tekst.txt:   wat het opschonen kan hebben laten staan (paginanummers, rechte
                aanhalingstekens, zachte afbreekstreepjes) en alinea's met een
                oneven aantal _ (cursief dat niet sluit). Aantekeningen van wie de tekst
@@ -500,6 +503,21 @@ def dubbele_nummers(gegevens_per_naam, soort):
             for nummer, namen in sorted(per_nummer.items()) if len(namen) > 1]
 
 
+def paginacontrole(map_, site, site_naam="sitebestand"):
+    """Paginatal van het sitebestand tegen uit/gegevens.json van het gezet(te) boek."""
+    gegevens = lees_json(map_ / "uit" / "gegevens.json")
+    paginas_uit = gegevens.get("paginas") if isinstance(gegevens, dict) else None
+    if not isinstance(paginas_uit, int):
+        return []
+    if site.get("paginas") is None:
+        return [waarschuwing(f"sitegegevens: paginas ontbreekt in site/boeken/{site_naam}; "
+                             f"uit/gegevens.json heeft {paginas_uit} pagina's")]
+    if site["paginas"] != paginas_uit:
+        return [fout(f"sitegegevens: paginas: site {site['paginas']!r}, "
+                     f"uit/gegevens.json {paginas_uit!r}")]
+    return [goed(f"sitegegevens: {paginas_uit} pagina's, gelijk aan uit/gegevens.json")]
+
+
 def consistentie(map_):
     """Boekmap (boeken/<titel>/boek.json) en sitebestand (site/boeken/<nr>-<titel>.json) moeten overeenkomen."""
     boeken = map_.parent
@@ -515,7 +533,9 @@ def consistentie(map_):
     boek = lees_json(map_ / "boek.json") or {}
     if "nummer" not in boek:
         return meldingen
-    site = next((d for d in sitebestanden.values() if isinstance(d, dict) and d.get("nummer") == boek["nummer"]), None)
+    site_naam = next((naam for naam, d in sitebestanden.items()
+                      if isinstance(d, dict) and d.get("nummer") == boek["nummer"]), None)
+    site = sitebestanden.get(site_naam)
     if site is None:
         if boek.get("status") is not None:
             return meldingen + [fout(f"sitegegevens: geen sitebestand met nummer {boek['nummer']}")]
@@ -526,6 +546,7 @@ def consistentie(map_):
         meldingen.append(fout(f"sitegegevens komen niet overeen ({verschil})"))
     if not verschillen:
         meldingen.append(goed("sitegegevens komen overeen met de boekmap"))
+    meldingen += paginacontrole(map_, site, site_naam)
     return meldingen
 
 
