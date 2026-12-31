@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { bouwOg } from './og.mjs';
 import { openingPad } from './openingen.mjs';
+import { leestijd } from './leestijd.mjs';
 export default function (config) {
   config.addPassthroughCopy({ statisch: '/' });
   config.addWatchTarget('boeken/');
@@ -32,6 +33,8 @@ export default function (config) {
   config.addFilter('pct', (aantal, doel) => Math.min(100, Math.round((aantal / doel) * 100)));
   // € 10 of € 12,50, met een harde spatie.
   config.addFilter('euro', (n) => '€\u00a0' + (Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')));
+  // ongeveer 5,5 uur, uit het paginatal; zonder paginatal een lege tekst
+  config.addFilter('leestijd', leestijd);
   // 31 maart 2027
   config.addFilter('datum', (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
   config.addFilter('nummer', (lijst, n) => lijst.find((b) => b.nummer === n));
