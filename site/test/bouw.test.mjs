@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import {
   SITE_MAP, UITVOER_MAP, decodeer, doelBestand, leesPaginas, pngMaat, regelVan,
 } from './hulp.mjs';
-import { boekPad, laadReeks } from '../reeks.mjs';
+import { auteurPad, boekPad, laadReeks } from '../reeks.mjs';
 import { FONTS } from '../og.mjs';
 
 const SITE_URL = 'https://uitvloed.nl';
@@ -326,6 +326,37 @@ test('themapagina toont alleen de boeken van dat thema', { skip: overslaan }, ()
   const html = readFileSync(join(UITVOER_MAP, 'verkennen', 'de-tachtigers', 'index.html'), 'utf8');
   assert.ok(html.includes('href="/reeks/11-de-kleine-johannes/"'));
   assert.ok(!html.includes('/reeks/12-eline-vere/'));
+});
+
+test('elke auteurspagina bestaat, staat in de sitemap, toont de juiste boeken en is gelinkt vanaf de boekpagina', { skip: overslaan }, () => {
+  const sitemap = readFileSync(join(UITVOER_MAP, 'sitemap.xml'), 'utf8');
+  for (const boek of laadReeks().boeken) {
+    const pad = auteurPad(boek.auteur);
+    const bestand = join(UITVOER_MAP, ...pad.split('/').filter(Boolean), 'index.html');
+    assert.ok(existsSync(bestand), `${pad} ontbreekt in _site/`);
+    const html = readFileSync(bestand, 'utf8');
+    assert.ok(sitemap.includes(`<loc>${SITE_URL}${pad}</loc>`), `${pad} staat niet in de sitemap`);
+    assert.ok(html.includes(`<h1 class="uv-pagetitle">${boek.auteur}</h1>`), `${pad} heeft niet de naam als kop`);
+    const pagina = perBestand.get(bestand);
+    assert.ok(pagina.beschrijving.waarde.includes(boek.auteur), `${pad} heeft niet de beschrijving met de naam`);
+    for (const ander of laadReeks().boeken.filter((b) => b.auteur === boek.auteur)) {
+      assert.ok(html.includes(`href="${ander.pad}"`), `${pad} mist boek ${ander.pad}`);
+    }
+    for (const ander of laadReeks().boeken.filter((b) => b.auteur !== boek.auteur)) {
+      assert.ok(!html.includes(`href="${ander.pad}"`), `${pad} toont boek ${ander.pad} van een andere auteur`);
+    }
+    const boekHtml = readFileSync(join(UITVOER_MAP, ...boek.pad.split('/').filter(Boolean), 'index.html'), 'utf8');
+    assert.ok(boekHtml.includes(`<p class="uv-author"><a href="${pad}">${boek.auteur}</a></p>`), `${boek.pad} linkt de auteur niet naar ${pad}`);
+  }
+});
+
+test('de 404-pagina noemt de drie nieuwste boeken onder Wellicht zocht je dit', { skip: overslaan }, () => {
+  const html = readFileSync(join(UITVOER_MAP, '404.html'), 'utf8');
+  assert.ok(html.includes('Wellicht zocht je dit'));
+  const nieuwste = laadReeks().boeken.slice(0, 3).map((b) => b.pad);
+  for (const pad of nieuwste) assert.ok(html.includes(`href="${pad}"`), `404 mist ${pad}`);
+  const items = [...html.matchAll(/<a class="uv-item" /g)];
+  assert.equal(items.length, 3);
 });
 
 test('een boek zonder prijs toont geen bedrag en geen reserveerknop', { skip: overslaan }, () => {
