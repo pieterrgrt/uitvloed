@@ -27,7 +27,28 @@ permalink: /reeks/
     {%- endfor %}
   </div>
   {%- endif %}
-  <div class="uv-grid" id="catalogus">
+  {%- set themas = [] %}
+  {%- for t in reeks.themas %}
+  {%- if t.boeken | length %}{% set themas = (themas.push([t.slug, t.titel]), themas) %}{% endif %}
+  {%- endfor %}
+  {%- if themas | length > 1 %}
+  <div class="uv-chips" role="group" aria-label="Thema">
+    <button type="button" class="uv-chip" data-thema="alles" aria-pressed="true">Alle thema's</button>
+    {%- for t in themas %}
+    <button type="button" class="uv-chip" data-thema="{{ t[0] }}" aria-pressed="false">{{ t[1] }}</button>
+    {%- endfor %}
+  </div>
+  {%- endif %}
+  <div class="uv-zoek uv-sorteer">
+    <label for="catalogus-sorteer">Sorteren</label>
+    <select class="uv-zoekveld uv-select" id="catalogus-sorteer" data-sorteer>
+      <option value="nummer">Op nummer</option>
+      <option value="titel">Op titel</option>
+      <option value="auteur">Op auteur</option>
+      <option value="jaar">Op jaar</option>
+    </select>
+  </div>
+  <div class="uv-grid" id="catalogus" data-themas="{% for t in reeks.themas %}{{ t.slug }}{% if not loop.last %} {% endif %}{% endfor %}">
 {%- for boek in reeks.boeken %}
 {{ uv.item(boek) }}
 {%- endfor %}
