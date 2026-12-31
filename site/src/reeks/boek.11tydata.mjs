@@ -1,3 +1,5 @@
+import { leestijdIso } from '../../leestijd.mjs';
+
 // Titel, beschrijving en gestructureerde gegevens (schema.org Book) van elke boekpagina, uit het gegevensbestand van het boek.
 export default {
   eleventyComputed: {
@@ -17,7 +19,7 @@ export default {
       isPartOf: { '@type': 'BookSeries', name: 'uitvloed' },
       position: b.nummer,
       ...(b.genre ? { genre: b.genre } : {}),
-      ...(b.paginas ? { numberOfPages: b.paginas } : {}),
+      ...(b.paginas ? { numberOfPages: b.paginas, timeRequired: leestijdIso(b.paginas) } : {}),
     }).replace(/</g, '\\u003c'),
   },
 };
