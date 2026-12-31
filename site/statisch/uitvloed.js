@@ -130,6 +130,7 @@
   var zoekveld = $('#catalogus-zoek');
   var zoekmelding = $('[data-zoekmelding]');
   var sorteerKeuze = $('[data-sorteer]');
+  var leegBlok = $('[data-leeg]');
   var actieveFilter = 'alles';
   var actieveThema = 'alles';
   var actieveSorteer = 'nummer';
@@ -170,6 +171,7 @@
       el.hidden = !(statusPast && themaPast && zoekPast);
       if (!el.hidden) zichtbaar += 1;
     });
+    if (leegBlok) leegBlok.hidden = zichtbaar !== 0;
     if (zoekmelding) {
       zoekmelding.textContent = zoek && zichtbaar === 0
         ? 'Geen boek gevonden voor \u2018' + ruw + '\u2019'
@@ -200,7 +202,7 @@
     actieveSorteer = begin.sorteer;
     if (zoekveld) zoekveld.value = begin.q;
     if (sorteerKeuze) sorteerKeuze.value = actieveSorteer;
-    $$('[data-zoekveld]').forEach(function (el) { el.hidden = false; });
+    $$('[data-zoekveld], [data-bediening]').forEach(function (el) { el.hidden = false; });
     if (zoekveld) zoekveld.hidden = false;
     if (zoekmelding) zoekmelding.hidden = false;
     filterKnoppen.forEach(function (knop) {
@@ -228,6 +230,20 @@
         sorteerCatalogus();
         toonCatalogus();
         schrijfAdres();
+      });
+    }
+    if (leegBlok) {
+      var wis = $('[data-wis]', leegBlok);
+      if (wis) wis.addEventListener('click', function () {
+        actieveFilter = 'alles';
+        actieveThema = 'alles';
+        if (zoekveld) zoekveld.value = '';
+        filterKnoppen.forEach(function (k) { k.setAttribute('aria-pressed', String(k.dataset.filter === 'alles')); });
+        themaKnoppen.forEach(function (k) { k.setAttribute('aria-pressed', String(k.dataset.thema === 'alles')); });
+        toonCatalogus();
+        schrijfAdres();
+        var doel = zoekveld || filterKnoppen[0];
+        if (doel) doel.focus();
       });
     }
     if (zoekveld) zoekveld.addEventListener('input', function () { toonCatalogus(); schrijfAdres(); });

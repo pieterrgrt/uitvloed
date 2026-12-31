@@ -178,7 +178,8 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* Filter en zoeken */
 .uv-zoek { margin-bottom: 24px; }
-.uv-zoek[hidden] { display: none; }
+.uv-zoek[hidden], .uv-chips[hidden], .uv-leeg[hidden] { display: none; }
+.uv-leeg { margin: 0 0 34px; }
 .uv-zoek label { display: block; margin-bottom: 6px; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: var(--wijn); }
 .uv-zoekveld { width: 100%; max-width: 460px; appearance: none; -webkit-appearance: none; font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 0 16px; border-radius: 0; border: 2px solid var(--wijn); background: transparent; color: var(--ink); caret-color: var(--wijn); }
 .uv-zoekveld[hidden], .uv-zoekmelding[hidden] { display: none; }

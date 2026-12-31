@@ -20,7 +20,7 @@ permalink: /reeks/
   {%- if aantal %}{% set filters = (filters.push([f[0], f[1], aantal]), filters) %}{% endif %}
   {%- endfor %}
   {%- if filters | length > 1 %}
-  <div class="uv-chips" role="group" aria-label="Toon boeken">
+  <div class="uv-chips" role="group" aria-label="Toon boeken" data-bediening hidden>
     <button type="button" class="uv-chip" data-filter="alles" aria-pressed="true">Alles · {{ reeks.boeken | length }}</button>
     {%- for f in filters %}
     <button type="button" class="uv-chip" data-filter="{{ f[0] }}" aria-pressed="false">{{ f[1] }} · {{ f[2] }}</button>
@@ -32,14 +32,14 @@ permalink: /reeks/
   {%- if t.boeken | length %}{% set themas = (themas.push([t.slug, t.titel]), themas) %}{% endif %}
   {%- endfor %}
   {%- if themas | length > 1 %}
-  <div class="uv-chips" role="group" aria-label="Thema">
+  <div class="uv-chips" role="group" aria-label="Thema" data-bediening hidden>
     <button type="button" class="uv-chip" data-thema="alles" aria-pressed="true">Alle thema's</button>
     {%- for t in themas %}
     <button type="button" class="uv-chip" data-thema="{{ t[0] }}" aria-pressed="false">{{ t[1] }}</button>
     {%- endfor %}
   </div>
   {%- endif %}
-  <div class="uv-zoek uv-sorteer">
+  <div class="uv-zoek uv-sorteer" data-bediening hidden>
     <label for="catalogus-sorteer">Sorteren</label>
     <select class="uv-zoekveld uv-select" id="catalogus-sorteer" data-sorteer>
       <option value="nummer">Op nummer</option>
@@ -52,5 +52,9 @@ permalink: /reeks/
 {%- for boek in reeks.boeken %}
 {{ uv.item(boek) }}
 {%- endfor %}
+  </div>
+  <div class="uv-leeg" data-leeg hidden>
+    <p class="uv-melding" role="status">Geen boeken met deze keuze.</p>
+    <button type="button" class="uv-btn uv-btn-secondary" data-wis>Alles tonen</button>
   </div>
 </div>
