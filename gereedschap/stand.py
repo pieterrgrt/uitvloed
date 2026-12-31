@@ -1,6 +1,6 @@
 """Overzicht van alle boeken in boeken/: hoe ver elk boek is en wat er nog ontbreekt.
 
-Gebruik: python3 gereedschap/stand.py [--boeken MAP] [--json] [--schrijf]
+Gebruik: python3 gereedschap/stand.py [--boeken MAP] [--json] [--schrijf] [--naar-site]
 
 Zonder argument loopt het script door de mappen in boeken/ met een boek.json (mappen die
 met _ beginnen worden overgeslagen) en zet per boek één regel in een Markdown-tabel:
@@ -14,11 +14,15 @@ met _ beginnen worden overgeslagen) en zet per boek één regel in een Markdown-
 
 Met --json komt hetzelfde als JSON naar stdout. Met --schrijf schrijft het script de tabel
 naar boeken/STAND.md met de datum erboven; zonder die optie wordt er niets geschreven.
-Met --boeken wijst u een andere map aan (voor de tests).
+Met --naar-site schrijft het script per boek het paginatal uit uit/gegevens.json (of bouwt
+het binnenwerk als dat ontbreekt) als `paginas` in site/boeken/*.json; de rest van het
+bestand blijft staan. Met --boeken wijst u een andere map aan (voor de tests).
 """
 
 import datetime
 import json
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -97,6 +101,87 @@ def stand_van(map_):
     return stand
 
 
+def bouw_binnenwerk(map_):
+    """Bouwt het boek met bouw.py en geeft het paginatal terug; ValueError als dat niet lukt."""
+    if not (map_ / "tekst.txt").exists():
+        raise ValueError("geen tekst.txt om te bouwen")
+    resultaat = subprocess.run([sys.executable, str(WERKPLAATS / "gereedschap" / "bouw.py"), str(map_)])
+    if resultaat.returncode != 0:
+        raise ValueError(f"bouwen mislukt (bouw.py gaf code {resultaat.returncode})")
+    paginas, _ = gegevens_uit(map_)
+    if not isinstance(paginas, int):
+        raise ValueError("na het bouwen staat er geen paginatal in uit/gegevens.json")
+    return paginas
+
+
+def paginas_van(map_):
+    """Paginatal uit uit/gegevens.json, of het binnenwerk wordt eerst gebouwd."""
+    paginas, _ = gegevens_uit(map_)
+    if isinstance(paginas, int):
+        return paginas
+    return bouw_binnenwerk(map_)
+
+
+def schrijf_paginas(pad, paginas):
+    """Zet `paginas` in een sitebestand zonder de rest te veranderen; geeft True als er iets veranderde."""
+    tekst = pad.read_text("utf-8")
+    data = json.loads(tekst)
+    if data.get("paginas") == paginas:
+        return False
+    if "paginas" in data:
+        nieuw = re.sub(r'("paginas"\s*:\s*)-?\d+', lambda m: f"{m.group(1)}{paginas}", tekst, count=1)
+    else:
+        # Tekstueel invoegen achter "jaar": de overige regels en inhoud blijven byte voor byte staan.
+        regels = tekst.splitlines(keepends=True)
+        start = next((i for i, r in enumerate(regels)
+                      if re.match(r'^([ \t]*)"jaar"\s*:', r)), None)
+        if start is None:
+            data["paginas"] = paginas
+            nieuw = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+        else:
+            regel = regels[start]
+            einde = "\r\n" if regel.endswith("\r\n") else "\n"
+            inhoud = regel.rstrip("\r\n")
+            indent = re.match(r"^([ \t]*)", regel).group(1)
+            if not inhoud.rstrip().endswith(","):
+                inhoud = inhoud.rstrip() + ","
+            regels[start] = inhoud + einde
+            regels.insert(start + 1, f'{indent}"paginas": {paginas},' + einde)
+            nieuw = "".join(regels)
+    if json.loads(nieuw).get("paginas") != paginas:
+        raise ValueError(f"paginas niet ingesteld in {pad}")
+    pad.write_text(nieuw, "utf-8")
+    return True
+
+
+def naar_site(map_):
+    """Schrijft paginas van elk boek naar site/boeken/*.json; geeft per boek (map, sitebestand, paginas, melding)."""
+    sitemap = map_.parent / "site" / "boeken"
+    per_nummer = {}
+    for pad in sorted(sitemap.glob("*.json")):
+        try:
+            data = json.loads(pad.read_text("utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and "nummer" in data:
+            per_nummer[data["nummer"]] = pad
+    mappen = sorted(p for p in map_.iterdir() if p.is_dir() and not p.name.startswith("_")
+                    and heeft_boek_json(p))
+    resultaat = []
+    for map_ in mappen:
+        try:
+            boek = lees_boek(map_)
+            pad = per_nummer.get(boek.get("nummer"))
+            if pad is None:
+                raise ValueError(f"geen sitebestand met nummer {boek.get('nummer')}")
+            paginas = paginas_van(map_)
+            geschreven = schrijf_paginas(pad, paginas)
+            resultaat.append((map_.name, pad.name, paginas, "bijgewerkt" if geschreven else "al gelijk"))
+        except (ValueError, SystemExit, OSError) as fout:
+            resultaat.append((map_.name, None, None, f"overgeslagen: {fout}"))
+    return resultaat
+
+
 def heeft_boek_json(map_):
     """Of map_ een boek.json heeft; een map die niet te lezen is telt als zonder."""
     try:
@@ -145,7 +230,7 @@ def schrijf(standen, map_):
 
 def main(argv):
     map_ = WERKPLAATS / "boeken"
-    als_json = opslaan = False
+    als_json = opslaan = naar_site_map = False
     rest = argv[1:]
     while rest:
         optie = rest.pop(0)
@@ -155,10 +240,19 @@ def main(argv):
             als_json = True
         elif optie == "--schrijf":
             opslaan = True
+        elif optie == "--naar-site":
+            naar_site_map = True
         else:
             sys.exit(__doc__)
     if not map_.is_dir():
         sys.exit(f"{map_} bestaat niet.")
+    if naar_site_map:
+        for naam, sitebestand, paginas, melding in naar_site(map_):
+            if sitebestand is None:
+                print(f"{naam}: {melding}")
+            else:
+                print(f"{naam}: {paginas} pagina's -> site/boeken/{sitebestand} ({melding})")
+        return
     standen = overzicht(map_)
     if als_json:
         print(json.dumps({"datum": datetime.date.today().isoformat(), "boeken": standen},
