@@ -448,6 +448,43 @@ test('elk item op /reeks/ heeft data-zoek en het zoekveld heeft een label', { sk
   assert.ok(id && pagina.labels.some((l) => l.voor === id), 'zoekveld heeft geen <label for>');
 });
 
+test('elk item op /reeks/ heeft de sorteer- en thema-attributen', { skip: overslaan }, () => {
+  const bestand = join(UITVOER_MAP, 'reeks', 'index.html');
+  const pagina = perBestand.get(bestand);
+  assert.ok(pagina, '_site/reeks/index.html ontbreekt');
+  const html = readFileSync(bestand, 'utf8');
+  const items = [...html.matchAll(/<a\b[^>]*\bclass="[^"]*\buv-item\b[^"]*"[^>]*>/g)].map((m) => m[0]);
+  const attr = (tag, naam) => {
+    const m = tag.match(new RegExp(`\\b${naam}="([^"]*)"`));
+    return m ? decodeer(m[1]) : null;
+  };
+  const reeks = laadReeks();
+  for (const boek of reeks.boeken) {
+    const item = items.find((tag) => attr(tag, 'href') === boek.pad);
+    assert.ok(item, `item voor ${boek.pad} ontbreekt`);
+    assert.equal(attr(item, 'data-nummer'), String(boek.nummer));
+    assert.equal(attr(item, 'data-titel'), boek.titel);
+    assert.equal(attr(item, 'data-auteur'), boek.auteur.split(/\s+en\s+/)[0].trim().split(/\s+/).pop());
+    assert.equal(attr(item, 'data-jaar'), String(boek.jaar));
+    assert.notEqual(attr(item, 'data-thema'), null, `item voor ${boek.pad} mist data-thema`);
+    assert.equal(attr(item, 'data-thema'), boek.thema ?? '');
+  }
+  const sara = reeks.boeken.find((b) => b.nummer === 17);
+  assert.equal(attr(items.find((tag) => attr(tag, 'href') === sara.pad), 'data-auteur'), 'Wolff');
+
+  const sorteer = /<label\b[^>]*for="catalogus-sorteer"[^>]*>Sorteren<\/label>/.exec(html);
+  assert.ok(sorteer, 'label voor de sorteerkeuze ontbreekt');
+  assert.ok(/<select\b[^>]*\bid="catalogus-sorteer"[^>]*>/.test(html), 'sorteerkeuze ontbreekt');
+  for (const tekst of ['Op nummer', 'Op titel', 'Op auteur', 'Op jaar']) {
+    assert.ok(html.includes(`>${tekst}</option>`), `optie ${tekst} ontbreekt`);
+  }
+  assert.ok(html.includes('aria-live="polite"'), 'melding is niet aria-live');
+
+  const themasMetBoeken = reeks.themas.filter((t) => t.boeken.length > 0);
+  assert.equal(html.includes('data-thema="alles"'), themasMetBoeken.length > 1,
+    'themaknoppen horen er alleen te zijn bij minstens twee thema\'s met boeken');
+});
+
 test('de afdrukstijl verbergt knoppen binnen @media print', () => {
   const css = readFileSync(join(SITE_MAP, 'statisch', 'uitvloed.css'), 'utf8');
   const begin = css.indexOf('@media print');

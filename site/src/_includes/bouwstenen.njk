@@ -37,7 +37,7 @@
 {%- endmacro %}
 
 {% macro item(b) -%}
-<a class="uv-item" href="{{ b.pad }}" data-status="{{ b.status }}" data-nummer="{{ b.nummer }}" data-zoek="{{ (b.titel ~ ' ' ~ b.auteur) | zoektekst }}">
+<a class="uv-item" href="{{ b.pad }}" data-status="{{ b.status }}" data-nummer="{{ b.nummer }}" data-titel="{{ b.titel }}" data-auteur="{{ b.auteur | achternaam }}" data-jaar="{{ b.jaar }}" data-thema="{{ b.thema or '' }}" data-zoek="{{ (b.titel ~ ' ' ~ b.auteur) | zoektekst }}">
   <div class="uv-cover uv-cover-sm" style="--reeks: var(--{{ b.kleur }})">
     <div class="uv-cover-strip"><span>uitvloed</span><span class="uv-no">{{ b.nummer | nr }}</span></div>
     <div class="uv-cover-body"><div class="uv-cover-title">{{ b.titel }}</div><div class="uv-cover-author">{{ b.auteur }}</div></div>
