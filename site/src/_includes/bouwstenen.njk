@@ -53,6 +53,9 @@
   <div><dt>{{ b.nummer | nr }}</dt><dd>{{ statuswoord(b) }}</dd></div>
   <div><dt>Auteur</dt><dd>{% if b.auteurPad %}<a href="{{ b.auteurPad }}">{{ b.auteur }}</a>{% else %}{{ b.auteur }}{% endif %}</dd></div>
   <div><dt>Eerste druk</dt><dd>{{ b.jaar }}</dd></div>
+  {%- if b.paginas and not kort %}
+  <div><dt>Pagina's</dt><dd>{{ b.paginas }}</dd></div>
+  {%- endif %}
   {%- if b.tekstnaar and not kort %}
   <div><dt>Tekst naar</dt><dd>{{ b.tekstnaar }}</dd></div>
   {%- endif %}

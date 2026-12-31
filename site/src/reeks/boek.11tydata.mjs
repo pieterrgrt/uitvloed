@@ -17,6 +17,7 @@ export default {
       isPartOf: { '@type': 'BookSeries', name: 'uitvloed' },
       position: b.nummer,
       ...(b.genre ? { genre: b.genre } : {}),
+      ...(b.paginas ? { numberOfPages: b.paginas } : {}),
     }).replace(/</g, '\\u003c'),
   },
 };

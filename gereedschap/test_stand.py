@@ -4,6 +4,7 @@ import io
 import json
 import tempfile
 import unittest
+import unittest.mock
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -151,6 +152,52 @@ class Uitvoer(unittest.TestCase):
             inhoud = (Path(tmp) / "STAND.md").read_text("utf-8")
             self.assertIn("Een boek", inhoud)
             self.assertIn(stand.vandaag(), inhoud)
+
+
+class NaarSite(unittest.TestCase):
+    def maak(self, tmp, gegevens_paginas=8):
+        """boekmap met of zonder uit/gegevens.json en een sitebestand met eigen inspringing."""
+        root = Path(tmp)
+        boekmap = root / "boeken" / "een"
+        boekmap.mkdir(parents=True)
+        (boekmap / "boek.json").write_text(json.dumps(
+            {"titel": "Een boek", "auteur": "A", "nummer": 1, "kleur": "reeks-07"}), "utf-8")
+        if gegevens_paginas is not None:
+            (boekmap / "uit").mkdir()
+            (boekmap / "uit" / "gegevens.json").write_text(
+                json.dumps({"paginas": gegevens_paginas}), "utf-8")
+        (root / "site" / "boeken").mkdir(parents=True)
+        site = root / "site" / "boeken" / "1-een-boek.json"
+        site.write_text('{\n  "nummer": 1,\n  "titel":  "Een boek",\n  "jaar": 1900,\n'
+                        '  "status": "binnenkort"\n}\n', "utf-8")
+        return boekmap, site
+
+    def test_paginas_invoegen_laat_de_rest_staan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            boekmap, site = self.maak(tmp)
+            stand.naar_site(boekmap.parent)
+            tekst = site.read_text("utf-8")
+            self.assertIn('  "titel":  "Een boek",\n  "jaar": 1900,\n  "paginas": 8,\n'
+                          '  "status": "binnenkort"\n', tekst)
+            # Nog een keer: niets te veranderen.
+            self.assertEqual(stand.naar_site(boekmap.parent)[0][3], "al gelijk")
+            self.assertEqual(site.read_text("utf-8"), tekst)
+
+    def test_zonder_gegevens_wordt_het_binnenwerk_gebouwd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            boekmap, site = self.maak(tmp, gegevens_paginas=None)
+            with unittest.mock.patch("stand.bouw_binnenwerk", return_value=16):
+                stand.naar_site(boekmap.parent)
+            self.assertEqual(json.loads(site.read_text("utf-8"))["paginas"], 16)
+
+    def test_bouwfout_slaat_het_boek_over(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            boekmap, site = self.maak(tmp, gegevens_paginas=None)
+            voor = site.read_text("utf-8")
+            with unittest.mock.patch("stand.bouw_binnenwerk", side_effect=ValueError("geen tekst.txt")):
+                resultaat = stand.naar_site(boekmap.parent)
+            self.assertIn("overgeslagen", resultaat[0][3])
+            self.assertEqual(site.read_text("utf-8"), voor)
 
 
 class EchteBoeken(unittest.TestCase):
