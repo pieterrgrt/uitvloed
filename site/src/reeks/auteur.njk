@@ -1,0 +1,23 @@
+---
+layout: basis.njk
+actief: De reeks
+pagination:
+  data: reeks.auteurs
+  size: 1
+  alias: a
+permalink: "{{ a.pad }}"
+eleventyComputed:
+  titel: "{{ a.naam }} — uitvloed"
+  beschrijving: "Boeken van {{ a.naam }} in de reeks van uitvloed."
+---
+{% import "bouwstenen.njk" as uv %}
+{% call uv.kopveld(a.naam, '', a.naam | first) %}
+<nav class="uv-crumbs" aria-label="Kruimelpad"><a href="/reeks/">De reeks</a><span aria-hidden="true">›</span><span aria-current="page">{{ a.naam }}</span></nav>
+{% endcall %}
+<div class="wrap uv-pagina">
+  <div class="uv-grid">
+{%- for boek in a.boeken %}
+{{ uv.item(boek) }}
+{%- endfor %}
+  </div>
+</div>

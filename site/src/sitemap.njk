@@ -13,4 +13,7 @@ eleventyExcludeFromCollections: true
 {%- for t in reeks.themas %}
   <url><loc>{{ site.url }}{{ t.pad }}</loc></url>
 {%- endfor %}
+{%- for a in reeks.auteurs %}
+  <url><loc>{{ site.url }}{{ a.pad }}</loc></url>
+{%- endfor %}
 </urlset>
