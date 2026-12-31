@@ -125,15 +125,36 @@
     });
   });
 
-  // Filter en zoeken op de reekspagina.
+  // Filter, thema, sortering en zoeken op de reekspagina.
   var catalogus = $('#catalogus');
   var zoekveld = $('#catalogus-zoek');
   var zoekmelding = $('[data-zoekmelding]');
+  var sorteerKeuze = $('[data-sorteer]');
   var actieveFilter = 'alles';
+  var actieveThema = 'alles';
+  var actieveSorteer = 'nummer';
   var catalogusItems = catalogus ? $$('.uv-item', catalogus) : [];
+  var standaardVolgorde = catalogusItems.slice();
 
   function zonderAccenten(tekst) {
     return String(tekst || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function vergelijkItems(a, b) {
+    if (actieveSorteer === 'jaar') return Number(a.dataset.jaar) - Number(b.dataset.jaar);
+    var veld = actieveSorteer === 'titel' ? 'titel' : 'auteur';
+    return String(a.dataset[veld] || '').localeCompare(String(b.dataset[veld] || ''), 'nl');
+  }
+
+  // Herordent de bestaande elementen in #catalogus; bij gelijke waarden blijft de volgorde van nummer.
+  function sorteerCatalogus() {
+    if (!catalogus) return;
+    var volgorde = actieveSorteer === 'nummer'
+      ? standaardVolgorde
+      : catalogusItems.slice().sort(function (a, b) {
+        return vergelijkItems(a, b) || (standaardVolgorde.indexOf(a) - standaardVolgorde.indexOf(b));
+      });
+    volgorde.forEach(function (el) { catalogus.appendChild(el); });
   }
 
   function toonCatalogus() {
@@ -144,8 +165,9 @@
     catalogusItems.forEach(function (el) {
       var statusPast = actieveFilter === 'alles' || el.dataset.status === actieveFilter ||
         (actieveFilter === 'verschenen' && el.dataset.status === 'uitverkocht');
+      var themaPast = actieveThema === 'alles' || el.dataset.thema === actieveThema;
       var zoekPast = !zoek || zonderAccenten(el.dataset.zoek).indexOf(zoek) !== -1;
-      el.hidden = !(statusPast && zoekPast);
+      el.hidden = !(statusPast && themaPast && zoekPast);
       if (!el.hidden) zichtbaar += 1;
     });
     if (zoekmelding) {
@@ -156,14 +178,28 @@
   }
 
   function schrijfAdres() {
-    history.replaceState(null, '', schrijfZoekadres({ q: zoekveld ? zoekveld.value : '', filter: actieveFilter }));
+    history.replaceState(null, '', schrijfZoekadres({
+      q: zoekveld ? zoekveld.value : '',
+      filter: actieveFilter,
+      sorteer: actieveSorteer,
+      thema: actieveThema,
+    }));
   }
 
   if (catalogus) {
     var filterKnoppen = $$('[data-filter]');
-    var begin = leesZoekadres(location.search, filterKnoppen.map(function (k) { return k.dataset.filter; }));
+    var themaKnoppen = $$('.uv-chips [data-thema]');
+    var themaSlugs = (catalogus.dataset.themas || '').split(/\s+/).filter(Boolean);
+    var begin = leesZoekadres(
+      location.search,
+      filterKnoppen.map(function (k) { return k.dataset.filter; }),
+      themaSlugs
+    );
     actieveFilter = begin.filter;
+    actieveThema = begin.thema;
+    actieveSorteer = begin.sorteer;
     if (zoekveld) zoekveld.value = begin.q;
+    if (sorteerKeuze) sorteerKeuze.value = actieveSorteer;
     $$('[data-zoekveld]').forEach(function (el) { el.hidden = false; });
     if (zoekveld) zoekveld.hidden = false;
     if (zoekmelding) zoekmelding.hidden = false;
@@ -177,7 +213,25 @@
         schrijfAdres();
       });
     });
+    themaKnoppen.forEach(function (knop) {
+      knop.setAttribute('aria-pressed', String(knop.dataset.thema === actieveThema));
+      knop.addEventListener('click', function () {
+        actieveThema = knop.dataset.thema;
+        themaKnoppen.forEach(function (k) { k.setAttribute('aria-pressed', String(k === knop)); });
+        toonCatalogus();
+        schrijfAdres();
+      });
+    });
+    if (sorteerKeuze) {
+      sorteerKeuze.addEventListener('change', function () {
+        actieveSorteer = sorteerKeuze.value;
+        sorteerCatalogus();
+        toonCatalogus();
+        schrijfAdres();
+      });
+    }
     if (zoekveld) zoekveld.addEventListener('input', function () { toonCatalogus(); schrijfAdres(); });
+    sorteerCatalogus();
     toonCatalogus();
   }
 

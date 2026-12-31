@@ -184,6 +184,8 @@ a:hover { text-decoration-thickness: 2px; }
 .uv-zoekveld[hidden], .uv-zoekmelding[hidden] { display: none; }
 .uv-zoekveld::placeholder { color: var(--muted); opacity: 1; }
 .uv-zoekmelding { margin: 8px 0 0; }
+.uv-sorteer { margin-bottom: 34px; }
+.uv-select { width: auto; max-width: 100%; appearance: auto; -webkit-appearance: auto; padding-right: 12px; cursor: pointer; }
 .uv-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 34px; }
 .uv-chip { font: inherit; min-height: 44px; padding: 0 16px; border-radius: 0; border: 2px solid var(--wijn); background: transparent; color: var(--wijn); font-size: 15px; font-weight: 700; cursor: pointer; }
 .uv-chip:hover { background: var(--goud); }
