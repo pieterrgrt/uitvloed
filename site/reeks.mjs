@@ -15,6 +15,9 @@ const STATUSSEN = ['pre-order', 'verschenen', 'binnenkort', 'uitverkocht'];
 export const boekSlug = (b) => String(b.nummer).padStart(2, '0') + '-' + b.titel.toLowerCase()
   .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const boekPad = (b) => `/reeks/${boekSlug(b)}/`;
+export const auteurSlug = (naam) => String(naam).toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const auteurPad = (auteur) => `/reeks/auteur/${auteurSlug(auteur)}/`;
 
 // Een bestaande dag als jjjj-mm-dd; 2027-02-30 valt af.
 function isDatum(s) {
@@ -51,7 +54,7 @@ export function laadReeks(map = HIER) {
       const open = VOOR_PREORDER.filter((v) => b[v] === undefined);
       if (open.length) throw new Error(`boeken/${f}: status pre-order kan pas met ${open.join(', ')}.`);
     }
-    return { ...b, prijs: b.prijs ?? STANDAARDPRIJS, drempel: b.drempel ?? reeks.doel, slug: boekSlug(b), pad: boekPad(b) };
+    return { ...b, prijs: b.prijs ?? STANDAARDPRIJS, drempel: b.drempel ?? reeks.doel, slug: boekSlug(b), pad: boekPad(b), auteurPad: auteurPad(b.auteur) };
   }).sort((a, b) => b.nummer - a.nummer);
 
   const dubbel = boeken.find((b, i) => boeken.findIndex((c) => c.nummer === b.nummer) !== i);
@@ -67,7 +70,19 @@ export function laadReeks(map = HIER) {
     boeken: vulAan(boeken, themas),
     inPreorder: boeken.filter((b) => b.status === 'pre-order').length,
     themas: themas.map((t) => ({ ...t, pad: `/verkennen/${t.slug}/`, boeken: boeken.filter((b) => b.thema === t.slug) })),
+    auteurs: lijstAuteurs(boeken),
   };
+}
+
+// Eén pagina per auteursnaam zoals die in boeken/ staat; meerdere namen in één veld blijven één pagina.
+function lijstAuteurs(boeken) {
+  const perSlug = new Map();
+  for (const b of [...boeken].sort((a, b) => a.nummer - b.nummer)) {
+    const slug = auteurSlug(b.auteur);
+    if (!perSlug.has(slug)) perSlug.set(slug, { slug, naam: b.auteur, pad: b.auteurPad, boeken: [] });
+    perSlug.get(slug).boeken.push(b);
+  }
+  return [...perSlug.values()].sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
 }
 
 // Buren op nummer (vorige = lager nummer) en hooguit drie andere boeken voor „Meer”:

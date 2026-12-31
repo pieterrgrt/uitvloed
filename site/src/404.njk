@@ -9,4 +9,12 @@ noindex: true
 {{ uv.kopveld("Deze pagina bestaat niet", "Het adres klopt niet, of de pagina is weggehaald.", "?") }}
 <div class="wrap uv-pagina">
   <a class="uv-btn" href="/reeks/">Naar de reeks</a>
+  <section class="uv-meer" aria-labelledby="wellicht-kop">
+    <h2 class="uv-tussenkop" id="wellicht-kop">Wellicht zocht je dit</h2>
+    <div class="uv-grid">
+{%- for boek in reeks.boeken | batch(3) | first %}
+{{ uv.item(boek) }}
+{%- endfor %}
+    </div>
+  </section>
 </div>

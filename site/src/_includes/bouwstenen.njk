@@ -51,7 +51,7 @@
 {% macro gegevens(b, kort = false) -%}
 <dl class="uv-gegevens">
   <div><dt>{{ b.nummer | nr }}</dt><dd>{{ statuswoord(b) }}</dd></div>
-  <div><dt>Auteur</dt><dd>{{ b.auteur }}</dd></div>
+  <div><dt>Auteur</dt><dd>{% if b.auteurPad %}<a href="{{ b.auteurPad }}">{{ b.auteur }}</a>{% else %}{{ b.auteur }}{% endif %}</dd></div>
   <div><dt>Eerste druk</dt><dd>{{ b.jaar }}</dd></div>
   {%- if b.tekstnaar and not kort %}
   <div><dt>Tekst naar</dt><dd>{{ b.tekstnaar }}</dd></div>

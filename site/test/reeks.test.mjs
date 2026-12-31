@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { laadReeks, reserverenOpen } from '../reeks.mjs';
+import { auteurSlug, laadReeks, reserverenOpen } from '../reeks.mjs';
 
 const boek = (nummer, extra = {}) => ({ nummer, titel: `Boek ${nummer}`, auteur: 'A', jaar: 1900, kort: 'k', status: 'binnenkort', kleur: 'reeks-04', ...extra });
 
@@ -66,6 +66,20 @@ test('een thema bevat precies de boeken met dat thema', (t) => {
   assert.deepEqual(reeks.themas[0].boeken.map((b) => b.nummer), [3, 1]);
   assert.equal(reeks.themas[0].pad, '/verkennen/een/');
   assert.equal(reeks.inPreorder, 1);
+});
+
+test('auteurs krijgen een eigen slug en pagina met hun boeken op nummer', (t) => {
+  const reeks = metReeks(t, {}, [
+    boek(2, { auteur: 'August P. van Groeningen' }),
+    boek(1, { auteur: 'Betje Wolff en Aagje Deken' }),
+    boek(3, { auteur: 'August P. van Groeningen' }),
+  ])();
+  assert.equal(auteurSlug('August P. van Groeningen'), 'august-p-van-groeningen');
+  assert.deepEqual(reeks.auteurs.map((a) => [a.slug, a.naam, a.pad, a.boeken.map((b) => b.nummer)]), [
+    ['august-p-van-groeningen', 'August P. van Groeningen', '/reeks/auteur/august-p-van-groeningen/', [2, 3]],
+    ['betje-wolff-en-aagje-deken', 'Betje Wolff en Aagje Deken', '/reeks/auteur/betje-wolff-en-aagje-deken/', [1]],
+  ]);
+  assert.equal(reeks.boeken.find((b) => b.nummer === 1).auteurPad, '/reeks/auteur/betje-wolff-en-aagje-deken/');
 });
 
 test('vorige en volgende volgen het nummer, ook over gaten heen', (t) => {

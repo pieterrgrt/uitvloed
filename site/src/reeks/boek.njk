@@ -13,7 +13,7 @@ permalink: "{{ b.pad }}"
     <nav class="uv-crumbs" aria-label="Kruimelpad"><a href="/reeks/">De reeks</a><span aria-hidden="true">›</span><span aria-current="page">{{ b.titel }}</span></nav>
     <p class="uv-boekregel">{% if b.genre %}{{ b.genre }} · {% endif %}{{ b.jaar }} · {{ b.nummer | nr }} · {{ uv.statuswoord(b) }}</p>
     <h1 class="uv-pagetitle">{{ b.titel }}</h1>
-    <p class="uv-author">{{ b.auteur }}</p>
+    <p class="uv-author"><a href="{{ b.auteurPad }}">{{ b.auteur }}</a></p>
   </div>
 </div>
 <div class="wrap uv-book">
