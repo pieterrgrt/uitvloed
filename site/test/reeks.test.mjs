@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { auteurSlug, laadReeks, reserverenOpen } from '../reeks.mjs';
+import { agendaBestand, auteurSlug, laadReeks, reserverenOpen } from '../reeks.mjs';
 
 const boek = (nummer, extra = {}) => ({ nummer, titel: `Boek ${nummer}`, auteur: 'A', jaar: 1900, kort: 'k', status: 'binnenkort', kleur: 'reeks-04', ...extra });
 
@@ -127,4 +127,27 @@ test('meer toont eerst zelfde auteur en dan zelfde thema, hooguit drie, nooit he
 
   assert.deepEqual(perNummer.get(6).meer, []);
   assert.equal(perNummer.get(6).meerKop, null);
+});
+
+test('agendabestand: één hele dag op de einddatum, CRLF en vaste UID', () => {
+  const tekst = agendaBestand({ ...boek(7, open), titel: 'De stille kade, of niet', pad: '/reeks/07-de-stille-kade/', slug: '07-de-stille-kade' }, new Date('2027-01-01T10:20:30Z'));
+  assert.ok(tekst.endsWith('\r\n'));
+  assert.ok(!/[^\r]\n/.test(tekst), 'elke regel eindigt op CRLF');
+  const regels = tekst.split('\r\n');
+  for (const r of ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//uitvloed//reeks//NL', 'BEGIN:VEVENT', 'UID:07-de-stille-kade-einddatum@uitvloed.nl',
+    'DTSTAMP:20270101T102030Z', 'DTSTART;VALUE=DATE:20270331', 'DTEND;VALUE=DATE:20270401',
+    'SUMMARY:Laatste dag om te reserveren: De stille kade\\, of niet', 'URL:https://uitvloed.nl/reeks/07-de-stille-kade/', 'END:VEVENT', 'END:VCALENDAR']) {
+    assert.ok(regels.includes(r), `mist ${r}`);
+  }
+  assert.ok(regels.every((r) => Buffer.byteLength(r) <= 75));
+  assert.equal(agendaBestand({ ...boek(7, { ...open, einddatum: '2027-12-31' }), pad: '/x/' }, new Date('2027-01-01T00:00:00Z')).includes('DTEND;VALUE=DATE:20280101'), true);
+});
+
+test('alleen te reserveren boeken met einddatum krijgen een agendapad', (t) => {
+  const reeks = metReeks(t, {}, [
+    boek(1, open), boek(2), boek(3, { ...open, einddatum: '2020-01-01' }), boek(4, { status: 'verschenen', einddatum: '2027-03-31' }),
+  ])();
+  assert.deepEqual(reeks.agenda.map((b) => b.nummer), [1]);
+  assert.equal(reeks.agenda[0].agendaPad, '/reeks/01-boek-1/einddatum.ics');
+  assert.equal(reeks.boeken.find((b) => b.nummer === 2).agendaPad, undefined);
 });
