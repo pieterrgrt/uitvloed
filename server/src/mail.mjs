@@ -48,3 +48,35 @@ uitvloed · uitvloed.nl`;
 </div>`;
   return { onderwerp: 'Je inloglink voor uitvloed', tekst, html };
 }
+
+const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+
+// '2027-03-31' wordt '31 maart 2027'; iets anders geeft niets terug.
+function datumTekst(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '');
+  return m && MAANDEN[Number(m[2]) - 1] ? `${Number(m[3])} ${MAANDEN[Number(m[2]) - 1]} ${m[1]}` : '';
+}
+
+// Bevestiging na een nieuwe reservering. Platte tekst.
+export function reserveringsmail({ titel, auteur, nummer, einddatum, url }) {
+  const boek = auteur ? `${titel} van ${auteur}` : titel;
+  const eind = datumTekst(einddatum);
+  const tekst = `Hallo,
+
+Je hebt nummer ${nummer}, ${boek}, gereserveerd. Reserveren is gratis en je zit nergens aan vast.${eind ? `\n\nJe kunt reserveren tot ${eind}.` : ''}
+
+Je kunt je reservering op elk moment annuleren via ${url}
+
+uitvloed · uitvloed.nl`;
+  return { onderwerp: `Je reservering van ${titel}`, tekst };
+}
+
+// Korte bevestiging na het annuleren van een reservering. Platte tekst.
+export function annuleringsmail({ titel }) {
+  const tekst = `Hallo,
+
+Je reservering van ${titel} is geannuleerd. Je ontvangt hierover verder niets meer.
+
+uitvloed · uitvloed.nl`;
+  return { onderwerp: `Je reservering van ${titel} is geannuleerd`, tekst };
+}

@@ -4,7 +4,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { brotliCompress, gzip as gzipCompress } from 'node:zlib';
-import { contactmail, inlogmail } from './mail.mjs';
+import { annuleringsmail, contactmail, inlogmail, reserveringsmail } from './mail.mjs';
 import { boekPad, reserverenOpen } from '../../site/reeks.mjs';
 
 const LINK_GELDIG_MS = 15 * 60 * 1000;
@@ -148,6 +148,15 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
       .map((b) => [b.nummer, (b.preorders ?? 0) + (uitDb[b.nummer] ?? 0)]));
   }
 
+  // Een mislukte bevestigingsmail mag de reservering niet laten mislukken.
+  async function stuurZacht(aan, mail) {
+    try {
+      await mailer.stuur({ aan, ...mail });
+    } catch (e) {
+      console.error('bevestigingsmail niet verstuurd:', e.message);
+    }
+  }
+
   const routes = {
     'GET /api/tellers': () => [200, tellers()],
 
@@ -220,6 +229,7 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
       if (!b) throw new Fout(404, 'Dit boek bestaat niet.');
       if (!reserverenOpen(b)) throw new Fout(409, 'Dit boek is nu niet te reserveren.');
       const nieuw = db.preorderPlaatsen(g.id, nummer);
+      if (nieuw) await stuurZacht(g.email, reserveringsmail({ titel: b.titel, auteur: b.auteur, nummer, einddatum: b.einddatum, url: new URL('/account/', basis).href }));
       return [nieuw ? 201 : 200, { nummer, geplaatst: true, teller: tellers()[nummer] }];
     },
 
@@ -228,7 +238,7 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
       const { nummer } = await leesJson(req);
       const b = boekVan.get(nummer);
       if (!b || b.status !== 'pre-order') throw new Fout(409, 'Deze reservering kan hier niet meer worden geannuleerd. Mail ons, dan doen wij het.');
-      db.preorderAnnuleren(g.id, nummer);
+      if (db.preorderAnnuleren(g.id, nummer)) await stuurZacht(g.email, annuleringsmail({ titel: b.titel }));
       return [200, { nummer, geplaatst: false, teller: tellers()[nummer] }];
     },
   };

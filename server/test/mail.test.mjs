@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import nodemailer from 'nodemailer';
-import { contactmail, inlogmail, maakMailer, metWachttijd } from '../src/mail.mjs';
+import { annuleringsmail, contactmail, inlogmail, reserveringsmail, maakMailer, metWachttijd } from '../src/mail.mjs';
 
 const token = 'geheim-token-123';
 const link = `https://uitvloed.nl/account/?token=${token}`;
@@ -45,4 +45,25 @@ test('de verbinding met de mailserver heeft een korte wachttijd en houdt de inlo
   assert.equal(options.socketTimeout, 20000);
   assert.equal(options.host, 'mail.voorbeeld.nl');
   assert.deepEqual([options.auth.user, options.auth.pass], ['ada', 'ge@heim']);
+});
+
+test('de reserveringsmail noemt boek, einddatum en de link om te annuleren', () => {
+  const mail = reserveringsmail({ titel: 'De stille kade', auteur: 'Marieke Vondel', nummer: 7, einddatum: '2027-03-31', url: 'https://uitvloed.nl/account/' });
+  assert.equal(mail.onderwerp, 'Je reservering van De stille kade');
+  assert.match(mail.tekst, /De stille kade van Marieke Vondel/);
+  assert.match(mail.tekst, /gratis/);
+  assert.match(mail.tekst, /31 maart 2027/);
+  assert.ok(mail.tekst.includes('https://uitvloed.nl/account/'));
+  assert.equal(mail.html, undefined);
+});
+
+test('de reserveringsmail laat de einddatum weg als die ontbreekt', () => {
+  const mail = reserveringsmail({ titel: 'X', auteur: '', nummer: 1, url: 'https://uitvloed.nl/account/' });
+  assert.doesNotMatch(mail.tekst, /tot /);
+});
+
+test('de annuleringsmail noemt de titel', () => {
+  const mail = annuleringsmail({ titel: 'De stille kade' });
+  assert.match(mail.onderwerp, /geannuleerd/);
+  assert.match(mail.tekst, /De stille kade/);
 });
