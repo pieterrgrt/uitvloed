@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { bouwOg } from './og.mjs';
 import { openingPad } from './openingen.mjs';
 import { leestijd } from './leestijd.mjs';
+import { agendaBestand } from './reeks.mjs';
 export default function (config) {
   config.addPassthroughCopy({ statisch: '/' });
   config.addWatchTarget('boeken/');
@@ -37,6 +38,7 @@ export default function (config) {
   config.addFilter('leestijd', leestijd);
   // 31 maart 2027
   config.addFilter('datum', (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
+  config.addFilter('agenda', (b, gemaakt) => agendaBestand(b, new Date(gemaakt)));
   config.addFilter('nummer', (lijst, n) => lijst.find((b) => b.nummer === n));
 
   // De eerste bladzijde van een boek, als alinea's gescheiden door een witregel.

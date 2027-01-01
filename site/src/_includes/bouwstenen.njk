@@ -88,6 +88,9 @@
   <div class="uv-price"><strong>{{ b.prijs | euro }}</strong><span>paperback, incl. verzending</span></div>
   <button type="button" class="uv-btn uv-btn-block" data-preorder="{{ b.nummer }}">Reserveer gratis</button>
   <p class="uv-note" data-reserveren-uitleg>Reserveren kost niets en verplicht je tot niets. Dat kan tot en met {{ b.einddatum | datum }}. Bij {{ doel }} reserveringen krijg je een mail om te bestellen. Lukt dat niet, dan hoor je dat ook.</p>
+  {%- if b.agendaPad %}
+  <p class="uv-note" data-agenda><a class="uv-agenda" href="{{ b.agendaPad }}" download>In mijn agenda zetten</a></p>
+  {%- endif %}
   <p class="uv-note" data-gesloten hidden>Reserveren is gesloten.</p>
   <button type="button" class="uv-btn uv-btn-secondary uv-btn-block" data-annuleer="{{ b.nummer }}" hidden>Annuleer reservering</button>
   <p class="uv-melding" data-melding="{{ b.nummer }}" role="status"></p>

@@ -75,6 +75,8 @@
     if (knop) knop.hidden = true;
     var uitleg = $('[data-reserveren-uitleg]', m);
     if (uitleg) uitleg.hidden = true;
+    var agenda = $('[data-agenda]', m);
+    if (agenda) agenda.hidden = true;
     var gesloten = $('[data-gesloten]', m);
     if (gesloten) gesloten.hidden = false;
     var notitie = $('[data-notitie]', m);

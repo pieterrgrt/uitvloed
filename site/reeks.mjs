@@ -32,6 +32,43 @@ export function reserverenOpen(b, nu = new Date()) {
   return !b.einddatum || nu.toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }) <= b.einddatum;
 }
 
+// Vouwt een regel van het agendabestand op 75 bytes, zoals RFC 5545 vraagt.
+function vouw(regel) {
+  const delen = [];
+  let rest = regel;
+  let max = 75;
+  while (Buffer.byteLength(rest) > max) {
+    let n = max;
+    while (Buffer.byteLength(rest.slice(0, n)) > max) n--;
+    delen.push(rest.slice(0, n));
+    rest = rest.slice(n);
+    max = 74;
+  }
+  delen.push(rest);
+  return delen.join('\r\n ');
+}
+
+const tekstEscape = (t) => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+
+// Eén hele dag in de agenda op de einddatum van het reserveren (.ics, CRLF).
+export function agendaBestand(b, gemaakt = new Date(), site = 'https://uitvloed.nl') {
+  const dag = b.einddatum.replaceAll('-', '');
+  const volgende = new Date(`${b.einddatum}T00:00:00Z`);
+  volgende.setUTCDate(volgende.getUTCDate() + 1);
+  const stamp = gemaakt.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const slug = b.slug ?? boekSlug(b);
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//uitvloed//reeks//NL', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${slug}-einddatum@uitvloed.nl`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${dag}`,
+    `DTEND;VALUE=DATE:${volgende.toISOString().slice(0, 10).replaceAll('-', '')}`,
+    `SUMMARY:${tekstEscape(`Laatste dag om te reserveren: ${b.titel}`)}`,
+    `URL:${site}${b.pad ?? boekPad(b)}`,
+    'END:VEVENT', 'END:VCALENDAR',
+  ].map(vouw).join('\r\n') + '\r\n';
+}
+
 export function laadReeks(map = HIER) {
   const reeks = JSON.parse(readFileSync(join(map, 'reeks.json'), 'utf8'));
   const themas = reeks.themas ?? [];
@@ -59,7 +96,11 @@ export function laadReeks(map = HIER) {
       const open = VOOR_PREORDER.filter((v) => b[v] === undefined);
       if (open.length) throw new Error(`boeken/${f}: status pre-order kan pas met ${open.join(', ')}.`);
     }
-    return { ...b, prijs: b.prijs ?? STANDAARDPRIJS, drempel: b.drempel ?? reeks.doel, slug: boekSlug(b), pad: boekPad(b), auteurPad: auteurPad(b.auteur) };
+    const pad = boekPad(b);
+    return {
+      ...b, prijs: b.prijs ?? STANDAARDPRIJS, drempel: b.drempel ?? reeks.doel, slug: boekSlug(b), pad, auteurPad: auteurPad(b.auteur),
+      agendaPad: b.status === 'pre-order' && b.einddatum && reserverenOpen(b) ? `${pad}einddatum.ics` : undefined,
+    };
   }).sort((a, b) => b.nummer - a.nummer);
 
   const dubbel = boeken.find((b, i) => boeken.findIndex((c) => c.nummer === b.nummer) !== i);
@@ -73,6 +114,7 @@ export function laadReeks(map = HIER) {
   return {
     ...reeks,
     boeken: vulAan(boeken, themas),
+    agenda: boeken.filter((b) => b.agendaPad),
     inPreorder: boeken.filter((b) => b.status === 'pre-order').length,
     themas: themas.map((t) => ({ ...t, pad: `/verkennen/${t.slug}/`, boeken: boeken.filter((b) => b.thema === t.slug) })),
     auteurs: lijstAuteurs(boeken),

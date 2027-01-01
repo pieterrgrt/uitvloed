@@ -1,0 +1,9 @@
+---
+pagination:
+  data: reeks.agenda
+  size: 1
+  alias: b
+permalink: "{{ b.agendaPad }}"
+eleventyExcludeFromCollections: true
+---
+{{ b | agenda(bouwdatum) | safe }}
