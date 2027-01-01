@@ -357,4 +357,26 @@
       melding('inloggen', 'Je bent uitgelogd.');
     }).catch(function (e) { melding('inloggen', e.message, true); });
   });
+
+  var vraag = $('[data-verwijder-vraag]', account);
+  var openKnop = $('[data-verwijder-open]', account);
+  var jaKnop = $('[data-verwijder-ja]', account);
+  function verwijderVraag(open) {
+    vraag.hidden = !open;
+    openKnop.hidden = open;
+    melding('verwijderen', '');
+    (open ? jaKnop : openKnop).focus();
+  }
+  openKnop.addEventListener('click', function () { verwijderVraag(true); });
+  $('[data-verwijder-nee]', account).addEventListener('click', function () { verwijderVraag(false); });
+  jaKnop.addEventListener('click', function () {
+    jaKnop.disabled = true;
+    api('/api/account', 'DELETE', {}).then(function () {
+      if (accountLink) accountLink.textContent = 'Aanmelden';
+      verwijderVraag(false);
+      toon('uit');
+      melding('inloggen', 'Je account is verwijderd.');
+    }).catch(function (e) { melding('verwijderen', e.message, true); })
+      .then(function () { jaKnop.disabled = false; });
+  });
 })();

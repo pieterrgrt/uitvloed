@@ -47,6 +47,7 @@ export function openDatabase(pad, { alleenLezen = false } = {}) {
     sessieWissen: db.prepare('DELETE FROM sessies WHERE hash = ?'),
     preorderPlaatsen: db.prepare('INSERT OR IGNORE INTO preorders (gebruiker, boek) VALUES (?, ?)'),
     preorderAnnuleren: db.prepare('DELETE FROM preorders WHERE gebruiker = ? AND boek = ?'),
+    gebruikerWissen: db.prepare('DELETE FROM gebruikers WHERE id = ?'),
     preordersVan: db.prepare('SELECT boek, geplaatst FROM preorders WHERE gebruiker = ? ORDER BY geplaatst'),
     tellers: db.prepare('SELECT boek, COUNT(*) AS aantal FROM preorders GROUP BY boek'),
     metingTotaal: db.prepare('SELECT COUNT(*) AS aantal FROM preorders'),
@@ -67,6 +68,7 @@ export function openDatabase(pad, { alleenLezen = false } = {}) {
     sessieWissen: (hash) => q.sessieWissen.run(hash),
     preorderPlaatsen: (gebruiker, boek) => q.preorderPlaatsen.run(gebruiker, boek).changes === 1,
     preorderAnnuleren: (gebruiker, boek) => q.preorderAnnuleren.run(gebruiker, boek).changes === 1,
+    gebruikerWissen: (id) => q.gebruikerWissen.run(id).changes === 1,
     preordersVan: (gebruiker) => q.preordersVan.all(gebruiker),
     tellers: () => Object.fromEntries(q.tellers.all().map((r) => [r.boek, r.aantal])),
     meting: () => ({

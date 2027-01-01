@@ -67,3 +67,18 @@ test('verwijderen van een gebruiker wist zijn sessies en pre-orders', () => {
   assert.deepEqual(db.preordersVan(gebruiker), []);
   db.sluiten();
 });
+
+test('gebruikerWissen ruimt sessies en pre-orders op en laat andere gebruikers staan', () => {
+  const db = openDatabase(':memory:');
+  const a = db.gebruikerVoor('a@voorbeeld.nl').id;
+  const b = db.gebruikerVoor('b@voorbeeld.nl').id;
+  db.sessieOpslaan('sessie-a', a, Date.now() + 60_000);
+  db.preorderPlaatsen(a, 7);
+  db.preorderPlaatsen(b, 7);
+  assert.equal(db.gebruikerWissen(a), true);
+  assert.equal(db.sessieZoeken('sessie-a'), undefined);
+  assert.deepEqual(db.preordersVan(a), []);
+  assert.equal(db.tellers()[7], 1);
+  assert.equal(db.gebruikerWissen(a), false);
+  db.sluiten();
+});
