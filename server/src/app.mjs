@@ -207,6 +207,12 @@ export function maakApp({ db, mailer, boeken, basisUrl, siteMap, vertrouwProxy =
       return [200, { ok: true }, { 'Set-Cookie': sessieCookie('', 0) }];
     },
 
+    'DELETE /api/account': (req) => {
+      const g = vereisGebruiker(req);
+      db.gebruikerWissen(g.id);
+      return [200, { ok: true }, { 'Set-Cookie': sessieCookie('', 0) }];
+    },
+
     'POST /api/preorders': async (req) => {
       const g = vereisGebruiker(req);
       const { nummer } = await leesJson(req);

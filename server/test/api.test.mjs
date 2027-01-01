@@ -123,6 +123,27 @@ test('inloggen met een link, pre-order plaatsen en annuleren', async () => {
   assert.deepEqual(await na.json(), { ingelogd: false });
 });
 
+test('account verwijderen wist gebruiker, sessie en reserveringen en laat de teller dalen', async () => {
+  const { cookie } = await inloggen('weg@voorbeeld.nl');
+  const voor = (await (await post('/api/preorders', { nummer: 7 }, { cookie })).json()).teller;
+  const uit = await post('/api/account', {}, { cookie, method: 'DELETE' });
+  assert.equal(uit.status, 200);
+  assert.deepEqual(await uit.json(), { ok: true });
+  assert.match(uit.headers.get('set-cookie'), /Max-Age=0/);
+  const na = await fetch(basis + '/api/ik', { headers: { Cookie: cookie } });
+  assert.deepEqual(await na.json(), { ingelogd: false });
+  const tellers = await (await fetch(basis + '/api/tellers')).json();
+  assert.equal(tellers[7], voor - 1);
+});
+
+test('account verwijderen vraagt inloggen en een Origin van de eigen site', async () => {
+  assert.equal((await post('/api/account', {}, { method: 'DELETE' })).status, 401);
+  const { cookie } = await inloggen('blijft@voorbeeld.nl');
+  assert.equal((await post('/api/account', {}, { cookie, method: 'DELETE', origin: 'https://kwaadaardig.example' })).status, 403);
+  const ik = await (await fetch(basis + '/api/ik', { headers: { Cookie: cookie } })).json();
+  assert.equal(ik.ingelogd, true);
+});
+
 test('/api/ik geeft zonder cookie 200 met ingelogd:false', async () => {
   const r = await fetch(basis + '/api/ik');
   assert.equal(r.status, 200);

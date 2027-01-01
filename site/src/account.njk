@@ -32,5 +32,16 @@ noindex: true
     <ul class="uv-list" data-lijst></ul>
     <p class="uv-intro" data-leeg hidden>Je hebt nog geen boeken gereserveerd.</p>
     <button type="button" class="uv-btn uv-btn-secondary" data-uitloggen>Uitloggen</button>
+    <div class="uv-verwijder">
+      <button type="button" class="uv-btn uv-btn-secondary" data-verwijder-open>Account en reserveringen verwijderen</button>
+      <div data-verwijder-vraag hidden>
+        <p class="uv-intro">Hiermee verwijder je je e-mailadres en al je reserveringen. Dit kun je niet ongedaan maken.</p>
+        <div class="uv-actions">
+          <button type="button" class="uv-btn" data-verwijder-ja>Ja, verwijder alles</button>
+          <button type="button" class="uv-btn uv-btn-secondary" data-verwijder-nee>Annuleren</button>
+        </div>
+      </div>
+      <p class="uv-melding" data-melding="verwijderen" role="status"></p>
+    </div>
   </section>
 </div>

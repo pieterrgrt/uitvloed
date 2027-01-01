@@ -133,6 +133,8 @@ a:hover { text-decoration-thickness: 2px; }
 .uv-btn-block { display: flex; width: 100%; }
 .uv-btn-block + .uv-btn-block { margin-top: 10px; }
 .uv-btn[hidden] { display: none; }
+.uv-verwijder { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); max-width: 640px; }
+.uv-verwijder .uv-actions { margin-top: 0; }
 .uv-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
 
 /* Gegevens van een boek: een tabel met lijnen */
