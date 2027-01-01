@@ -102,10 +102,15 @@ test('inloggen met een link, pre-order plaatsen en annuleren', async () => {
   assert.equal(ik.email, 'lezer@voorbeeld.nl');
   assert.deepEqual(ik.preorders, []);
 
+  const voorMails = mails.length;
   const p = await post('/api/preorders', { nummer: 7 }, { cookie });
   assert.equal(p.status, 201);
   assert.equal((await p.json()).teller, 413);
+  assert.equal(mails.length, voorMails + 1);
+  assert.equal(mails.at(-1).aan, 'lezer@voorbeeld.nl');
+  assert.match(mails.at(-1).onderwerp, /reservering van De stille kade/);
   const dubbel = await post('/api/preorders', { nummer: 7 }, { cookie });
+  assert.equal(mails.length, voorMails + 1, 'geen tweede mail bij een dubbele klik');
   assert.equal(dubbel.status, 200);
   assert.equal((await dubbel.json()).teller, 413);
 
@@ -115,6 +120,20 @@ test('inloggen met een link, pre-order plaatsen en annuleren', async () => {
 
   const weg = await post('/api/preorders', { nummer: 7 }, { cookie, method: 'DELETE' });
   assert.equal((await weg.json()).teller, 412);
+  assert.equal(mails.length, voorMails + 2);
+  assert.match(mails.at(-1).onderwerp, /geannuleerd/);
+  await post('/api/preorders', { nummer: 7 }, { cookie, method: 'DELETE' });
+  assert.equal(mails.length, voorMails + 2, 'geen mail als er niets te annuleren was');
+
+  // Een mislukte bevestigingsmail laat de reservering staan.
+  mailStuk = true;
+  try {
+    assert.equal((await post('/api/preorders', { nummer: 7 }, { cookie })).status, 201);
+    assert.equal((await (await fetch(basis + '/api/ik', { headers: { Cookie: cookie } })).json()).preorders.length, 1);
+    assert.equal((await post('/api/preorders', { nummer: 7 }, { cookie, method: 'DELETE' })).status, 200);
+  } finally {
+    mailStuk = false;
+  }
 
   const uit = await post('/api/uitloggen', {}, { cookie });
   assert.match(uit.headers.get('set-cookie'), /Max-Age=0/);
