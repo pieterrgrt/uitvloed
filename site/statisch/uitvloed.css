@@ -176,6 +176,7 @@ a:hover { text-decoration-thickness: 2px; }
 .uv-item[hidden] { display: none; }
 .uv-item .uv-cover-sm { transform-origin: left center; transition: transform .5s var(--ease-out), box-shadow .5s var(--ease-out); }
 .uv-item:hover .uv-cover-sm, .uv-item:focus-visible .uv-cover-sm { transform: rotateY(-16deg) translateX(2px); box-shadow: 1px 0 0 var(--page), 2px 0 0 var(--page-edge), 3px 0 0 var(--page), 4px 0 0 var(--page-edge), 6px 1px 0 var(--page), 0 18px 30px -10px rgba(18,18,17,.4); }
+.uv-item-status [hidden] { display: none; }
 .uv-item-status { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: var(--wijn); margin-top: 16px; }
 .uv-item-meta { font-family: var(--font-serif); font-size: 17px; line-height: 1.25; color: var(--muted); margin-top: 2px; }
 
