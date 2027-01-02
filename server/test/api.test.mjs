@@ -117,6 +117,7 @@ test('inloggen met een link, pre-order plaatsen en annuleren', async () => {
   const ik2 = await (await fetch(basis + '/api/ik', { headers: { Cookie: cookie } })).json();
   assert.equal(ik2.preorders[0].titel, 'De stille kade');
   assert.equal(ik2.preorders[0].pad, '/reeks/07-de-stille-kade/');
+  assert.ok('einddatum' in ik2.preorders[0], 'einddatum hoort in /api/ik');
 
   const weg = await post('/api/preorders', { nummer: 7 }, { cookie, method: 'DELETE' });
   assert.equal((await weg.json()).teller, 412);

@@ -42,7 +42,7 @@
     <div class="uv-cover-strip"><span>uitvloed</span><span class="uv-no">{{ b.nummer | nr }}</span></div>
     <div class="uv-cover-body"><div class="uv-cover-title">{{ b.titel }}</div><div class="uv-cover-author">{{ b.auteur }}</div></div>
   </div>
-  <div class="uv-item-status">{{ status(b) }}</div>
+  <div class="uv-item-status"><span>{{ status(b) }}</span><span data-gereserveerd-label hidden> · Gereserveerd</span></div>
   <div class="uv-item-meta">{{ b.auteur }}, {{ b.jaar }}</div>
 </a>
 {%- endmacro %}

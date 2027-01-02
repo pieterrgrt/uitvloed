@@ -44,6 +44,7 @@
 
   ik.then(function (g) {
     if (g && accountLink) accountLink.textContent = 'Mijn account';
+    if (g && g.preorders && window.markeerGereserveerd) window.markeerGereserveerd(document, g.preorders.map(function (p) { return p.nummer; }));
   });
 
   // Vraagmeters bijwerken met het actuele aantal.
@@ -308,7 +309,7 @@
       a.textContent = p.titel;
       a.href = p.pad || '/reeks/';
       var s = document.createElement('span');
-      s.textContent = '№ ' + String(p.nummer).padStart(2, '0') + ' · ' + p.auteur;
+      s.textContent = '№ ' + String(p.nummer).padStart(2, '0') + ' · ' + p.auteur + (window.reserveerRegel ? window.reserveerRegel(p.einddatum, datumInNederland()) : '');
       li.appendChild(a); li.appendChild(s); lijst.appendChild(li);
     });
     $('[data-leeg]', account).hidden = g.preorders.length > 0;
